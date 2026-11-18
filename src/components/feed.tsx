@@ -23,6 +23,8 @@ export const Icons = {
   moped: require('@/assets/icons/moped.png'),
   mapPin: require('@/assets/icons/map-pin.png'),
   idBadge: require('@/assets/icons/id-badge-2.png'),
+  minus: require('@/assets/icons/minus.png'),
+  fit: require('@/assets/icons/arrows-maximize.png'),
 } as const;
 
 /** A single-colour icon from assets/icons. */

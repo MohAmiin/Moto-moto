@@ -31,6 +31,18 @@ Over-the-air updates to the staging channel (no new APK). App icon and splash ne
   as an estimate.
 - Map pins: a simple orange/black moto (old blue logo pin removed); you are an orange dot.
 - New migration `20261019000000_dashboard_figures.sql` (not yet applied to staging).
+- Request screen: the map fills the top of the screen (pinch, drag, + / − / show everything / my
+  location) with the form in a sheet below; points are set by moving the map under a fixed centre pin,
+  then Confirm; district names as quick place names; "Where do you need delivery?" on Home opens straight
+  on the drop-off.
+- Receiver name and phone (optional) on a request: the rider sees them only during the job, with "Call
+  receiver" next to "Call customer" (taps counted like other call taps); admins see them on the request
+  page and in the audit letter; adding/changing/removing is in the audit trail (who and when). Removed
+  with the customer's data on account deletion unless held as evidence. New migration
+  `20261020000000_receiver.sql` (not yet applied to staging); audit-letter function needs redeploying.
+- Rider job card: map with a dashed line to the next stop and a "To pickup ~3 min · 900 m" estimate,
+  request number and step, Call customer / Call receiver, slide to confirm pickup and delivery (also on
+  the GPS "Picked up? / Delivered?" prompt). Screen readers get a single action instead of the slide.
 
 ## Unreleased — Request a moto, phone test round 2 (staging, November 2026)
 

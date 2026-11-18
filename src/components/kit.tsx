@@ -75,6 +75,8 @@ const ICONS = {
   plus: { ios: 'plus', png: Icons.plus },
   moped: { ios: 'scooter', png: Icons.moped },
   membership: { ios: 'person.text.rectangle', png: Icons.idBadge },
+  minus: { ios: 'minus', png: Icons.minus },
+  fit: { ios: 'arrow.up.left.and.arrow.down.right', png: Icons.fit },
 } satisfies Record<string, { ios: SFSymbol; png?: number; glyph?: string }>;
 
 export type AdminIconName = keyof typeof ICONS;

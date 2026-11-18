@@ -3,6 +3,22 @@
 Why things are the way they are. Newest first. Each entry: the decision, the reason, and what was
 rejected.
 
+## 2026-11-19 — Receiver details and picking places on the map
+
+**Receiver in its own table, read only through a function.** Name and phone go in `request_receivers`
+with no table access at all; `request_receiver()` returns them to the customer, to the assigned rider only
+while the job is open, and to admins. A separate table (not new columns) because riders can read their own
+request rows, and column privileges can't hide columns from a table-level grant. The audit trail records
+who added or changed it and when, not the values, so nothing personal stays in the append-only log.
+
+**No place-name lookup yet.** The free OpenStreetMap search (Nominatim) knows Hargeisa's neighbourhoods
+and many landmarks, but it would send map positions to an outside service and has strict usage limits.
+Until that's decided, places are set by moving the map under a pin, and the district list fills in the
+place name.
+
+**Slide to confirm** for picked up / delivered (and the GPS prompt), so a pocket tap can't move a job on.
+Built with React Native's own gesture tools (no new library, no new APK).
+
 ## 2026-11-19 — Redesign: hybrid of the concept and our design system
 
 **The concept's layout, our colours.** Map-first customer Home, rider status circle with a menu, admin

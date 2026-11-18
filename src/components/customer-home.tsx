@@ -46,6 +46,8 @@ export type CustomerHomeProps = {
   footer?: ReactNode;
   onAccount: () => void;
   onRequest: () => void;
+  /** "Where do you need delivery?": the request screen, starting on the drop-off. */
+  onWhere: () => void;
   onOpenRequest: (id: string) => void;
   onCall: (riderId: string, phone: string) => void;
   /** Development preview only: open with the full list showing. */
@@ -103,7 +105,7 @@ export function CustomerHomeView(p: CustomerHomeProps) {
         ) : null}
         <Pressable
           accessibilityRole="button"
-          onPress={p.request ? () => p.onOpenRequest(p.request!.id) : p.onRequest}
+          onPress={p.request ? () => p.onOpenRequest(p.request!.id) : p.onWhere}
           style={({ pressed }) => [styles.search, Shadow.card, { backgroundColor: theme.surface, opacity: pressed ? 0.9 : 1 }]}>
           <AdminIcon name="pin" size={20} color={theme.primary} />
           <Txt variant="muted" style={styles.searchText} numberOfLines={1}>

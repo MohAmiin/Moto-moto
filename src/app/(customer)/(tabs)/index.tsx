@@ -211,6 +211,7 @@ export default function FindRider() {
       footer={footer}
       onAccount={() => router.navigate('/account')}
       onRequest={() => router.push('/request/new')}
+      onWhere={() => router.push({ pathname: '/request/new', params: { step: 'dropoff' } })}
       onOpenRequest={(id) => router.push({ pathname: '/request/[id]', params: { id } })}
       onCall={callRider}
     />

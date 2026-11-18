@@ -1,7 +1,9 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
+import { RequestForm } from '@/app/(customer)/request/new';
 import { CustomerHomeView } from '@/components/customer-home';
+import { ActiveJobView } from '@/components/rider/active-job';
 import { AdminScreen, DetailBar } from '@/components/kit';
 import { LiveMap } from '@/components/live-map';
 import { riderPoints } from '@/components/live-map/points';
@@ -18,6 +20,8 @@ import type { CustomerStats, MotoRequestDetail, NearbyRider, RequestStatus, Ride
 //   /preview?screen=home&state=none|searching|accepted|picked_up|delivered&all=1&empty=1
 //   /preview?screen=rider&state=offline|available|busy
 //   /preview?screen=stats&role=customer|rider&new=1
+//   /preview?screen=request&step=form|dropoff&extras=1
+//   /preview?screen=job&state=accepted|picked_up&receiver=1
 
 const RIDERS: NearbyRider[] = [
   sample('r1', 'Sample Rider A', 3, 0.6, 4.8, 12),
@@ -176,6 +180,34 @@ export default function Preview() {
   }>();
   const { t } = useI18n();
   if (screen === 'rider') return <RiderPreview state={(['offline', 'available', 'busy', 'job'] as const).find((s) => s === state) ?? 'available'} />;
+  if (screen === 'request') {
+    return (
+      <RequestForm
+        sample={{ pickup: { lat: 9.56, lng: 44.065 }, step: state === 'dropoff' ? 'dropoff' : 'form', extras: !!all || state === 'extras' }}
+      />
+    );
+  }
+  if (screen === 'job') {
+    const job = { ...detail(state === 'picked_up' ? 'picked_up' : 'accepted'), customer_name: 'Sample Customer', customer_phone: '252630000001' };
+    return (
+      <AdminScreen>
+        <ActiveJobView
+          request={job}
+          coords={{ lat: 9.5655, lng: 44.059 }}
+          receiver={empty ? null : { name: 'Sample Receiver', phone: '252630000002', added_at: '', updated_at: '' }}
+          watching
+          distanceKm={0.4}
+          autoPicked={false}
+          onClearAuto={noop}
+          saving={false}
+          failed={false}
+          onAdvance={noop}
+          onCallCustomer={noop}
+          onCallReceiver={empty ? undefined : noop}
+        />
+      </AdminScreen>
+    );
+  }
   if (screen === 'stats') return <StatsPreview role={role === 'rider' ? 'rider' : 'customer'} isNew={!!isNew} />;
   const status = (['searching', 'accepted', 'picked_up', 'delivered'] as const).find((s) => s === state);
   const riders = empty ? [] : RIDERS;
@@ -193,6 +225,7 @@ export default function Preview() {
       startExpanded={!!all}
       onAccount={noop}
       onRequest={noop}
+      onWhere={noop}
       onOpenRequest={noop}
       onCall={noop}
     />

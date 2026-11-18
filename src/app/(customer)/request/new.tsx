@@ -1,42 +1,68 @@
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
-import { AdminButton, AdminScreen, DetailBar, Notice, Panel, TextField } from '@/components/kit';
+import { AdminButton, AdminIcon, FilterChips, Notice, PhoneTextField, TextField, type AdminIconName } from '@/components/kit';
 import { LiveMap, type LiveMapData } from '@/components/live-map';
 import { LinkButton, Txt } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Radius, Shadow, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
+import { AREA_OPTIONS, isValidNewLocalPhone, normalizeLocalPhone } from '@/lib/format';
 import { useI18n, type TKey } from '@/lib/i18n';
 import { currentLocation, quickLocation, type Coords } from '@/lib/location';
-import { createMotoRequest, kmBetween, requestErrorKey, shortKm } from '@/lib/requests';
-import { ACTIVE_CITY, inCity } from '@/lib/service-area';
+import { createMotoRequest, kmBetween, requestErrorKey, setRequestReceiver, shortKm } from '@/lib/requests';
+import { inCity } from '@/lib/service-area';
 import { supabase } from '@/lib/supabase';
 
 const NOTE_MAX = 140;
+const NAME_MAX = 60;
+
+type Step = 'form' | 'pickup' | 'dropoff';
 
 /**
- * Request a moto: the pickup (starts at your location) is all that's needed. A drop-off and a short
- * note are optional, behind "Add drop-off or note"; otherwise customer and rider agree on the call.
+ * Request a moto. The map fills the top of the screen (pinch, drag, + / − / fit / my location); the form is
+ * a sheet below it. Only the pickup is needed (it starts at your location). A drop-off, a note and the
+ * receiver's name and phone are optional, behind "Add drop-off or note". Points are set by moving the map
+ * under a fixed centre pin, then Confirm.
  */
 export default function NewRequest() {
+  return <RequestForm />;
+}
+
+/** The screen itself. `sample` (development preview only): start with this pickup and skip location and the server. */
+export function RequestForm({ sample }: { sample?: { pickup: Coords; step?: Step; extras?: boolean } }) {
   const theme = useTheme();
   const { t } = useI18n();
   const { profile } = useAuth();
-  const [pickup, setPickup] = useState<Coords | null>(null);
+  const { height: screen } = useWindowDimensions();
+  // "Where do you need delivery?" on Home opens straight on the drop-off.
+  const params = useLocalSearchParams<{ step?: string }>();
+  const startStep = sample?.step ?? params.step;
+  const [pickup, setPickup] = useState<Coords | null>(sample?.pickup ?? null);
   const [dropoff, setDropoff] = useState<Coords | null>(null);
-  const [picking, setPicking] = useState<'pickup' | 'dropoff'>('pickup');
-  const [extras, setExtras] = useState(false);
+  const [step, setStep] = useState<Step>(startStep === 'dropoff' ? 'dropoff' : 'form');
+  const [extras, setExtras] = useState(startStep === 'dropoff' || !!sample?.extras);
   const [pickupLabel, setPickupLabel] = useState(profile?.district ?? '');
   const [dropoffLabel, setDropoffLabel] = useState('');
   const [note, setNote] = useState('');
-  const [locating, setLocating] = useState(true);
+  const [receiverName, setReceiverName] = useState('');
+  const [receiverPhone, setReceiverPhone] = useState('');
+  const [locating, setLocating] = useState(!sample);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<TKey | null>(null);
+  const [center, setCenter] = useState<Coords | null>(null);
+  const [cmd, setCmd] = useState<LiveMapData['cmd']>(null);
+  const [focus, setFocus] = useState<LiveMapData['focus']>(sample ? { n: 1, lat: sample.pickup.lat, lng: sample.pickup.lng, zoom: 15 } : null);
+  const isSample = !!sample;
+  const [mapHeight, setMapHeight] = useState(Math.round(screen * 0.45));
+  const counter = useRef(1);
+  const next = () => ++counter.current;
 
   // A customer with an open request goes straight to it.
   useEffect(() => {
+    if (isSample) return;
     let active = true;
     supabase.rpc('my_moto_request_status').then(({ data }) => {
       const row = (data as { id: string; status: string }[] | null)?.[0];
@@ -45,55 +71,90 @@ export default function NewRequest() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [isSample]);
 
   // Start the pickup at your position when it's inside the city; otherwise you place it on the map.
   // The last known position shows at once; a fresh fix replaces it unless you've moved the pin yourself.
   const pickupMoved = useRef(false);
   useEffect(() => {
+    if (isSample) return;
     let active = true;
+    const use = (c: Coords) => {
+      setPickup((p) => (pickupMoved.current ? p : c));
+      setFocus({ n: next(), lat: c.lat, lng: c.lng, zoom: 16 });
+    };
     quickLocation().then((c) => {
       if (!active || !c || !inCity(c) || pickupMoved.current) return;
-      setPickup((p) => p ?? c);
+      use(c);
       setLocating(false);
     });
     currentLocation().then((r) => {
       if (!active) return;
       setLocating(false);
-      if (r.status === 'ok' && inCity(r.coords) && !pickupMoved.current) setPickup(r.coords);
+      if (r.status === 'ok' && inCity(r.coords) && !pickupMoved.current) use(r.coords);
     });
     return () => {
       active = false;
     };
-  }, []);
+  }, [isSample]);
 
+  const picking = step !== 'form';
   const mapData = useMemo<LiveMapData>(
-    () => ({ me: null, riders: [], pickup, dropoff: extras ? dropoff : null, picking, recenter: pickup && extras && dropoff ? 1 : 0 }),
-    [pickup, dropoff, picking, extras],
+    () => ({
+      me: null,
+      riders: [],
+      // The point being moved is the centre pin, not a marker.
+      pickup: step === 'pickup' ? null : pickup,
+      dropoff: step === 'dropoff' || !extras ? null : dropoff,
+      centerPick: picking,
+      // The sheet covers the bottom of the map.
+      creditTop: true,
+      cmd,
+      focus,
+    }),
+    [pickup, dropoff, extras, step, picking, cmd, focus],
   );
 
-  function onPick(point: Coords) {
+  function startPick(which: 'pickup' | 'dropoff') {
     setError(null);
-    if (picking === 'pickup') {
-      if (!inCity(point)) {
-        setError('rq.errOutside');
-        return;
-      }
-      pickupMoved.current = true;
-      setPickup(point);
-      if (extras && !dropoff) setPicking('dropoff');
-    } else {
-      setDropoff(point);
-    }
+    setStep(which);
+    // Start where that point is, or at the pickup for a new drop-off.
+    const at = which === 'pickup' ? pickup : (dropoff ?? pickup);
+    if (at) setFocus({ n: next(), lat: at.lat, lng: at.lng, zoom: 16 });
   }
+
+  function confirmPick() {
+    if (!center) return;
+    if (step === 'pickup') {
+      if (!inCity(center)) return setError('rq.errOutside');
+      pickupMoved.current = true;
+      setPickup(center);
+    } else {
+      setDropoff(center);
+      setExtras(true);
+    }
+    setError(null);
+    setStep('form');
+  }
+
+  const receiverDigits = normalizeLocalPhone(receiverPhone);
+  const receiverPhoneBad = receiverPhone.trim() !== '' && !isValidNewLocalPhone(receiverDigits);
 
   async function send() {
     if (!pickup) return setError('rq.needPickup');
+    if (extras && receiverPhoneBad) return setError('rq.receiverPhoneInvalid');
     setSending(true);
     setError(null);
     try {
       const id = await createMotoRequest({ pickup, pickupLabel, dropoff: extras ? dropoff : null, dropoffLabel, note: extras ? note : '' });
-      router.replace({ pathname: '/request/[id]', params: { id } });
+      let receiverFailed = false;
+      if (extras && (receiverName.trim() || receiverDigits)) {
+        // The request is already sent; if this fails, the request page says so and the details go on the call.
+        await setRequestReceiver(id, receiverName, receiverDigits).catch(() => {
+          receiverFailed = true;
+        });
+      }
+      router.replace({ pathname: '/request/[id]', params: receiverFailed ? { id, receiver: 'failed' } : { id } });
     } catch (e) {
       setError(requestErrorKey(e));
       setSending(false);
@@ -101,136 +162,223 @@ export default function NewRequest() {
   }
 
   const trip = pickup && dropoff ? shortKm(kmBetween(pickup, dropoff)) : null;
-  const city = t(`city.${ACTIVE_CITY.id}` as TKey);
+  const label = step === 'pickup' ? pickupLabel : dropoffLabel;
+  const setLabel = step === 'pickup' ? setPickupLabel : setDropoffLabel;
 
   return (
-    <AdminScreen header={<DetailBar title={t('rq.title')} />}>
-      <Panel padded={false}>
-        <LiveMap data={mapData} height={260} rounded={false} onPick={onPick} />
-      </Panel>
-      <Txt variant="muted" style={styles.hint} accessibilityLiveRegion="polite">
-        {locating
-          ? t('rq.locating')
-          : !pickup
-            ? t('rq.tapPickup', { city })
-            : picking === 'pickup'
-              ? t('rq.movePickup')
-              : t('rq.tapDropoff')}
-      </Txt>
+    <SafeAreaView edges={['top', 'bottom']} style={{ flex: 1, backgroundColor: theme.canvas }}>
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        {/* The map takes whatever the sheet leaves, on any phone size. */}
+        <View style={styles.mapArea} onLayout={(e) => setMapHeight(Math.round(e.nativeEvent.layout.height))}>
+          <LiveMap data={mapData} height={mapHeight} rounded={false} onCenter={setCenter} />
 
-      <Panel>
-        <StopRow
-          kind="pickup"
-          active={picking === 'pickup'}
-          title={t('rq.pickup')}
-          value={pickup ? t('rq.pointSet') : t('rq.notSet')}
-          action={t('rq.change')}
-          onPress={() => setPicking('pickup')}
-        />
-        <TextField label={t('rq.pickupPlace')} value={pickupLabel} onChangeText={setPickupLabel} placeholder={t('rq.pickupPlaceHint')} maxLength={80} />
-        {extras ? (
-          <>
-            <View style={[styles.divider, { backgroundColor: theme.hairline }]} />
-            <StopRow
-              kind="dropoff"
-              active={picking === 'dropoff'}
-              title={t('rq.dropoffOptional')}
-              value={dropoff ? (trip ? t('rq.tripKm', { d: trip }) : t('rq.pointSet')) : t('rq.notSet')}
-              action={dropoff ? t('rq.change') : t('rq.set')}
-              onPress={() => setPicking('dropoff')}
-            />
-            {dropoff ? (
-              <TextField label={t('rq.dropoffPlace')} value={dropoffLabel} onChangeText={setDropoffLabel} placeholder={t('rq.dropoffPlaceHint')} maxLength={80} />
+          {picking ? (
+            <View pointerEvents="none" style={styles.pinWrap}>
+              <View style={[styles.pin, { backgroundColor: step === 'pickup' ? theme.ink : theme.primary, borderColor: '#FFFFFF' }]} />
+              <View style={[styles.pinStem, { backgroundColor: step === 'pickup' ? theme.ink : theme.primary }]} />
+            </View>
+          ) : null}
+
+          <View style={styles.topRow} pointerEvents="box-none">
+            <MapButton icon="backward" label={t('common.back')} onPress={() => (picking ? setStep('form') : router.back())} />
+            {picking ? (
+              <View style={[styles.hintChip, Shadow.card, { backgroundColor: theme.surface }]}>
+                <Txt style={styles.hintText} numberOfLines={2}>
+                  {t('rq.moveMap')}
+                </Txt>
+              </View>
             ) : null}
-          </>
-        ) : null}
-      </Panel>
+          </View>
+          <View style={styles.controls} pointerEvents="box-none">
+            <MapButton icon="plus" label={t('rq.zoomIn')} onPress={() => setCmd({ n: next(), kind: 'in' })} />
+            <MapButton icon="minus" label={t('rq.zoomOut')} onPress={() => setCmd({ n: next(), kind: 'out' })} />
+            <MapButton icon="fit" label={t('rq.fitAll')} onPress={() => setCmd({ n: next(), kind: 'fit' })} />
+            <MapButton
+              icon="locate"
+              label={t('rq.myLocation')}
+              onPress={() =>
+                currentLocation().then((r) => {
+                  if (r.status === 'ok') setFocus({ n: next(), lat: r.coords.lat, lng: r.coords.lng, zoom: 16 });
+                })
+              }
+            />
+          </View>
+        </View>
 
-      {extras ? (
-        <>
-          <TextField
-            label={t('rq.note')}
-            value={note}
-            onChangeText={(v) => setNote(v.slice(0, NOTE_MAX))}
-            placeholder={t('rq.noteHint')}
-            multiline
-            maxLength={NOTE_MAX}
-            help={t('rq.noteCount', { n: note.length, max: NOTE_MAX })}
-          />
-          <LinkButton
-            title={t('rq.removeExtras')}
-            onPress={() => {
-              setExtras(false);
-              setDropoff(null);
-              setDropoffLabel('');
-              setNote('');
-              setPicking('pickup');
-            }}
-          />
-        </>
-      ) : (
-        <LinkButton
-          title={t('rq.addExtras')}
-          onPress={() => {
-            setExtras(true);
-            setPicking('dropoff');
-          }}
-        />
-      )}
+        <View style={[styles.sheet, { backgroundColor: theme.surface, maxHeight: Math.round(screen * 0.58) }]}>
+          <View style={[styles.handle, { backgroundColor: theme.hairline }]} />
+          <ScrollView keyboardShouldPersistTaps="handled" keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'} contentContainerStyle={styles.sheetBody}>
+            {picking ? (
+              <>
+                <Txt style={styles.title} accessibilityRole="header">
+                  {t(step === 'pickup' ? 'rq.setPickup' : 'rq.setDropoff')}
+                </Txt>
+                <Txt variant="muted" style={styles.small}>
+                  {t('rq.districtHint')}
+                </Txt>
+                <View style={styles.chipsWrap}>
+                  <FilterChips options={AREA_OPTIONS} value={label} onChange={setLabel} />
+                </View>
+                <TextField
+                  label={t(step === 'pickup' ? 'rq.pickupPlace' : 'rq.dropoffPlace')}
+                  value={label}
+                  onChangeText={setLabel}
+                  placeholder={t(step === 'pickup' ? 'rq.pickupPlaceHint' : 'rq.dropoffPlaceHint')}
+                  maxLength={80}
+                />
+                {error ? <Notice icon="attention" tone="danger" title={t(error)} /> : null}
+                <AdminButton
+                  title={t(step === 'pickup' ? 'rq.confirmPickup' : 'rq.confirmDropoff')}
+                  icon="check"
+                  onPress={confirmPick}
+                  disabled={!center}
+                  style={styles.big}
+                />
+                <LinkButton title={t('rq.keepIt')} onPress={() => setStep('form')} />
+              </>
+            ) : (
+              <>
+                <Txt style={styles.title} accessibilityRole="header">
+                  {t('rq.title')}
+                </Txt>
+                <StopRow
+                  dot={theme.ink}
+                  title={t('rq.pickup')}
+                  value={pickup ? pickupLabel || t('rq.yourLocation') : locating ? t('rq.locating') : t('rq.notSet')}
+                  action={pickup ? t('rq.change') : t('rq.set')}
+                  onPress={() => startPick('pickup')}
+                />
 
-      {error ? <Notice icon="attention" tone="danger" title={t(error)} /> : null}
-      <Txt variant="muted" style={styles.small}>
-        {t('rq.howItWorks')}
-      </Txt>
-      <AdminButton title={t('rq.send')} kind="accent" icon="delivery" onPress={send} loading={sending} disabled={!pickup} style={styles.send} />
-    </AdminScreen>
+                {extras ? (
+                  <>
+                    <StopRow
+                      dot={theme.primary}
+                      title={t('rq.dropoffOptional')}
+                      value={dropoff ? [dropoffLabel || t('rq.pointSet'), trip ? t('rq.tripKm', { d: trip }) : null].filter(Boolean).join(' · ') : t('rq.notSet')}
+                      action={dropoff ? t('rq.change') : t('rq.set')}
+                      onPress={() => startPick('dropoff')}
+                    />
+                    <TextField
+                      label={t('rq.note')}
+                      value={note}
+                      onChangeText={(v) => setNote(v.slice(0, NOTE_MAX))}
+                      placeholder={t('rq.noteHint')}
+                      multiline
+                      maxLength={NOTE_MAX}
+                      help={t('rq.noteCount', { n: note.length, max: NOTE_MAX })}
+                    />
+                    <TextField
+                      label={t('rq.receiverName')}
+                      value={receiverName}
+                      onChangeText={(v) => setReceiverName(v.slice(0, NAME_MAX))}
+                      autoComplete="name"
+                      maxLength={NAME_MAX}
+                    />
+                    <PhoneTextField
+                      label={t('rq.receiverPhone')}
+                      value={receiverPhone}
+                      onChangeText={setReceiverPhone}
+                      error={receiverPhoneBad ? t('rq.receiverPhoneInvalid') : undefined}
+                      help={t('rq.receiverHint')}
+                    />
+                    <LinkButton
+                      title={t('rq.removeExtras')}
+                      onPress={() => {
+                        setExtras(false);
+                        setDropoff(null);
+                        setDropoffLabel('');
+                        setNote('');
+                        setReceiverName('');
+                        setReceiverPhone('');
+                      }}
+                    />
+                  </>
+                ) : (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() => setExtras(true)}
+                    style={({ pressed }) => [styles.addBox, { borderColor: theme.hairline, opacity: pressed ? 0.7 : 1 }]}>
+                    <AdminIcon name="plus" size={18} color={theme.textSecondary} />
+                    <Txt variant="muted" style={styles.addText}>
+                      {t('rq.addExtrasBox')}
+                    </Txt>
+                  </Pressable>
+                )}
+
+                {error ? <Notice icon="attention" tone="danger" title={t(error)} /> : null}
+                <Txt variant="muted" style={styles.small}>
+                  {t('rq.howItWorks')}
+                </Txt>
+                <AdminButton title={t('rq.title')} icon="moped" onPress={send} loading={sending} disabled={!pickup} style={styles.big} />
+              </>
+            )}
+          </ScrollView>
+        </View>
+      </KeyboardAvoidingView>
+    </SafeAreaView>
   );
 }
 
-function StopRow({
-  kind,
-  active,
-  title,
-  value,
-  action,
-  onPress,
-}: {
-  kind: 'pickup' | 'dropoff';
-  active: boolean;
-  title: string;
-  value: string;
-  action: string;
-  onPress: () => void;
-}) {
+function MapButton({ icon, label, onPress }: { icon: AdminIconName; label: string; onPress: () => void }) {
   const theme = useTheme();
-  const color = kind === 'pickup' ? theme.primary : theme.accent;
   return (
     <Pressable
       accessibilityRole="button"
-      accessibilityState={{ selected: active }}
-      accessibilityLabel={`${title}: ${value}. ${action}`}
+      accessibilityLabel={label}
       onPress={onPress}
-      style={({ pressed }) => [styles.stop, active && { backgroundColor: theme.surfaceMuted }, pressed && { opacity: 0.7 }]}>
-      <View style={[styles.dot, { backgroundColor: color }]} />
-      <View style={{ flex: 1, gap: 1 }}>
-        <Txt variant="muted" style={styles.label}>
-          {title}
-        </Txt>
-        <Txt style={styles.value}>{value}</Txt>
-      </View>
-      <Txt style={[styles.action, { color: theme.primaryText }]}>{active ? '●' : action}</Txt>
+      hitSlop={4}
+      style={({ pressed }) => [styles.mapBtn, Shadow.card, { backgroundColor: theme.surface, opacity: pressed ? 0.8 : 1 }]}>
+      <AdminIcon name={icon} size={20} color={theme.text} />
     </Pressable>
   );
 }
 
+function StopRow({ dot, title, value, action, onPress }: { dot: string; title: string; value: string; action: string; onPress: () => void }) {
+  const theme = useTheme();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${title}: ${value}. ${action}`}
+      onPress={onPress}
+      style={({ pressed }) => [styles.stop, { backgroundColor: theme.surfaceMuted, opacity: pressed ? 0.8 : 1 }]}>
+      <View style={[styles.dot, { backgroundColor: dot }]} />
+      <View style={{ flex: 1, gap: 1 }}>
+        <Txt variant="muted" style={styles.label}>
+          {title}
+        </Txt>
+        <Txt style={styles.value} numberOfLines={1}>
+          {value}
+        </Txt>
+      </View>
+      <Txt style={[styles.action, { color: theme.primaryText }]}>{action}</Txt>
+    </Pressable>
+  );
+}
+
+const PIN = 26;
+
 const styles = StyleSheet.create({
-  hint: { fontSize: 13, lineHeight: 18, marginTop: -Spacing.two },
-  stop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 4, borderRadius: 10, padding: Spacing.two, marginHorizontal: -Spacing.two },
+  mapArea: { flex: 1, minHeight: 200 },
+  pinWrap: { position: 'absolute', left: '50%', top: '50%', marginLeft: -PIN / 2, marginTop: -(PIN + 14), alignItems: 'center' },
+  pin: { width: PIN, height: PIN, borderRadius: PIN / 2, borderWidth: 4 },
+  pinStem: { width: 3, height: 14, borderRadius: 2 },
+  topRow: { position: 'absolute', top: Spacing.two, left: Spacing.two, right: Spacing.two, flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.two },
+  hintChip: { flex: 1, borderRadius: Radius.input, paddingHorizontal: Spacing.three - 4, paddingVertical: Spacing.two },
+  hintText: { fontSize: 13, lineHeight: 18 },
+  controls: { position: 'absolute', right: Spacing.two, bottom: Spacing.four, gap: Spacing.two },
+  mapBtn: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
+  sheet: { borderTopLeftRadius: Radius.large, borderTopRightRadius: Radius.large, marginTop: -Spacing.four, paddingTop: Spacing.two },
+  handle: { width: 40, height: 4, borderRadius: 2, alignSelf: 'center' },
+  sheetBody: { padding: Spacing.three, gap: Spacing.two + 2 },
+  title: { fontSize: 20, lineHeight: 26, fontWeight: '500' },
+  stop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 4, borderRadius: Radius.input, padding: Spacing.three - 4, minHeight: 60 },
   dot: { width: 12, height: 12, borderRadius: 6 },
   label: { fontSize: 12, lineHeight: 16 },
   value: { fontSize: 15, lineHeight: 20, fontWeight: '500' },
-  action: { fontSize: 13, fontWeight: '500' },
-  divider: { height: StyleSheet.hairlineWidth, marginVertical: Spacing.one },
+  action: { fontSize: 14, fontWeight: '500' },
+  addBox: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderWidth: 1.5, borderStyle: 'dashed', borderRadius: Radius.input, padding: Spacing.three - 4, minHeight: 52 },
+  addText: { fontSize: 14, lineHeight: 19 },
+  chipsWrap: { marginHorizontal: -Spacing.three, paddingLeft: Spacing.three },
   small: { fontSize: 13, lineHeight: 18 },
-  send: { minHeight: 52 },
+  big: { minHeight: 56 },
 });

@@ -22,6 +22,21 @@ export type LiveMapData = {
   dropoff?: { lat: number; lng: number } | null;
   /** While set, tapping the map reports the spot (LiveMap's onPick) so that point can be placed there. */
   picking?: 'pickup' | 'dropoff' | null;
+  /**
+   * Fixed-centre-pin picking: the app draws a pin in the middle and the map reports its centre after
+   * every move (LiveMap's onCenter); a tap moves the map to that spot.
+   */
+  centerPick?: boolean;
+  /** Zoom in / out / fit everything; `n` changes to run it again. */
+  cmd?: { n: number; kind: 'in' | 'out' | 'fit' } | null;
+  /** Move the map to a point (e.g. the pickup, or a place chosen from a list); `n` changes to run it again. */
+  focus?: { n: number; lat: number; lng: number; zoom?: number } | null;
+  /** A dashed line, e.g. from the rider to the next stop. */
+  line?: { from: { lat: number; lng: number }; to: { lat: number; lng: number } } | null;
+  /** Pixels at the top kept clear when fitting the view (something drawn over the map there). */
+  padTop?: number;
+  /** Put the OpenStreetMap credit at the top right (when a sheet covers the bottom of the map). */
+  creditTop?: boolean;
 };
 
 const B = ACTIVE_CITY.bounds;
@@ -53,7 +68,7 @@ export const MAP_HTML = `<!doctype html>
   var map = L.map('map', { zoomControl: false, attributionControl: false, maxBounds: city.pad(0.02), maxBoundsViscosity: 1.0 });
   // The OpenStreetMap credit stays visible, small and bottom-left; the app puts its buttons bottom-right.
   // Plain text, not a link: a link would open inside the map view.
-  L.control.attribution({ position: 'bottomleft', prefix: false }).addTo(map);
+  var credit = L.control.attribution({ position: 'bottomleft', prefix: false }).addTo(map);
   map.fitBounds(city);
   map.setMinZoom(map.getZoom());
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
@@ -70,9 +85,27 @@ export const MAP_HTML = `<!doctype html>
     pickup: L.divIcon({ className: '', html: '<div class="stop pickup"></div>', iconSize: [22, 22], iconAnchor: [11, 11] }),
     dropoff: L.divIcon({ className: '', html: '<div class="stop dropoff"></div>', iconSize: [22, 22], iconAnchor: [11, 22] })
   };
+  var centerPick = false, lastCmd = 0, lastFocus = 0, padTop = 0, line = null;
+  function fitTo(pts) {
+    if (pts.length === 1) map.setView(pts[0], 15);
+    else if (pts.length > 1) map.fitBounds(L.latLngBounds(pts), { maxZoom: 16, paddingTopLeft: [40, 40 + padTop], paddingBottomRight: [40, 40] });
+  }
+  function reportCenter() {
+    var c = map.getCenter();
+    post('center:' + c.lat.toFixed(6) + ',' + c.lng.toFixed(6));
+  }
+  map.on('moveend', function () { if (centerPick) reportCenter(); });
   map.on('click', function (e) {
+    if (centerPick) { map.panTo(e.latlng); return; }
     if (picking) post('pick:' + e.latlng.lat.toFixed(6) + ',' + e.latlng.lng.toFixed(6));
   });
+  function fitAll() {
+    var pts = Object.keys(riders).map(function (id) { return riders[id].getLatLng(); });
+    if (me) pts.push(me.getLatLng());
+    Object.keys(stops).forEach(function (k) { pts.push(stops[k].getLatLng()); });
+    if (pts.length) fitTo(pts);
+    else map.fitBounds(city);
+  }
   function placeStop(kind, p) {
     if (!p) { if (stops[kind]) { map.removeLayer(stops[kind]); delete stops[kind]; } return; }
     if (stops[kind]) stops[kind].setLatLng([p.lat, p.lng]);
@@ -84,7 +117,16 @@ export const MAP_HTML = `<!doctype html>
       if (!me) me = L.marker([d.me.lat, d.me.lng], { icon: meIcon, zIndexOffset: 1000 }).addTo(map).bindTooltip(esc(d.me.label));
       else me.setLatLng([d.me.lat, d.me.lng]);
     }
+    padTop = d.padTop || 0;
+    credit.setPosition(d.creditTop ? 'topright' : 'bottomleft');
+    if (d.line) {
+      var ll = [[d.line.from.lat, d.line.from.lng], [d.line.to.lat, d.line.to.lng]];
+      if (line) line.setLatLngs(ll);
+      else line = L.polyline(ll, { color: '#141414', weight: 4, dashArray: '2 9', lineCap: 'round', opacity: 0.85 }).addTo(map);
+    } else if (line) { map.removeLayer(line); line = null; }
     picking = d.picking || null;
+    var wasCenter = centerPick;
+    centerPick = !!d.centerPick;
     document.getElementById('map').classList.toggle('picking', !!picking);
     placeStop('pickup', d.pickup);
     placeStop('dropoff', d.dropoff);
@@ -102,13 +144,24 @@ export const MAP_HTML = `<!doctype html>
       else riders[r.id] = L.marker([r.lat, r.lng], { icon: icon }).addTo(map).bindPopup(html).on('click', (function (id) { return function () { post('select:' + id); }; })(r.id));
     });
     Object.keys(riders).forEach(function (id) { if (!seen[id]) { map.removeLayer(riders[id]); delete riders[id]; } });
+    if (d.focus && d.focus.n !== lastFocus) {
+      lastFocus = d.focus.n;
+      fitted = true;
+      map.setView([d.focus.lat, d.focus.lng], d.focus.zoom || Math.max(map.getZoom(), 16));
+    }
+    if (d.cmd && d.cmd.n !== lastCmd) {
+      lastCmd = d.cmd.n;
+      if (d.cmd.kind === 'in') map.zoomIn();
+      else if (d.cmd.kind === 'out') map.zoomOut();
+      else fitAll();
+    }
+    if (centerPick && !wasCenter) reportCenter();
     if (!fitted || (d.recenter && d.recenter !== lastRecenter)) {
       lastRecenter = d.recenter || lastRecenter;
       var pts = Object.keys(riders).map(function (id) { return riders[id].getLatLng(); });
       if (me) pts.push(me.getLatLng());
       Object.keys(stops).forEach(function (k) { pts.push(stops[k].getLatLng()); });
-      if (pts.length === 1) { map.setView(pts[0], 15); fitted = true; }
-      else if (pts.length > 1) { map.fitBounds(L.latLngBounds(pts).pad(0.25), { maxZoom: 16 }); fitted = true; }
+      if (pts.length) { fitTo(pts); fitted = true; }
     }
   }
   function receive(e) { try { update(typeof e.data === 'string' ? JSON.parse(e.data) : e.data); } catch (err) {} }

@@ -9,9 +9,11 @@ import { LinkButton, Txt } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { callRider } from '@/lib/call';
-import { minutesAway } from '@/lib/format';
+import { formatPhone, minutesAway } from '@/lib/format';
 import { useI18n, type TKey } from '@/lib/i18n';
 import {
+  fetchReceiver,
+  type Receiver,
   cancelMotoRequest,
   clock,
   confirmArrival,
@@ -29,7 +31,8 @@ import type { MotoRequestDetail, NearbyRider } from '@/lib/types';
 
 /** The customer's request, live: searching, no one accepted, rider on the way, delivered (rate), cancelled. */
 export default function RequestScreen() {
-  const { id } = useLocalSearchParams<{ id: string }>();
+  // `receiver=failed`: the request was sent but the receiver's details couldn't be saved.
+  const { id, receiver } = useLocalSearchParams<{ id: string; receiver?: string }>();
   const { t } = useI18n();
   const { request, failed, reload } = useMotoRequest(id);
 
@@ -47,6 +50,7 @@ export default function RequestScreen() {
   return (
     <AdminScreen header={<DetailBar title={title} />}>
       {failed ? <Notice icon="offline" title={t('cx.offlineTitle')} body={t('rq.reconnecting')} /> : null}
+      {receiver === 'failed' ? <Notice icon="attention" title={t('rq.receiverFailed')} /> : null}
       {request === undefined ? (
         <ActivityIndicator style={{ marginTop: Spacing.five }} />
       ) : request === null ? (
@@ -353,7 +357,32 @@ function Stops({ request }: { request: MotoRequestDetail }) {
           “{request.note}”
         </Txt>
       ) : null}
+      <ReceiverLine requestId={request.id} />
     </Panel>
+  );
+}
+
+/** The receiver the customer added, if any. */
+function ReceiverLine({ requestId }: { requestId: string }) {
+  const { t } = useI18n();
+  const [loaded, setLoaded] = useState<{ id: string; receiver: Receiver | null } | null>(null);
+  useEffect(() => {
+    let active = true;
+    fetchReceiver(requestId)
+      .then((r) => {
+        if (active) setLoaded({ id: requestId, receiver: r });
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [requestId]);
+  const r = loaded?.id === requestId ? loaded.receiver : null;
+  if (!r) return null;
+  return (
+    <Txt variant="muted" style={styles.small}>
+      {`${t('rq.receiver')}: ${[r.name, formatPhone(r.phone)].filter(Boolean).join(' · ')}`}
+    </Txt>
   );
 }
 

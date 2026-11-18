@@ -1,8 +1,8 @@
 // Redesign building blocks (docs/designs/jareeye-redesign-mockups.html): the orange hero card, the
 // request tracker, square tiles, small figures and the rider row with a black Call button.
 // Colours come from the theme tokens; the hero is brand orange in both light and dark mode.
-import { createContext, useContext, type ReactNode } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
+import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { ActivityIndicator, Animated, PanResponder, Pressable, StyleSheet, View, type StyleProp, type ViewStyle } from 'react-native';
 
 import { AdminIcon, type AdminIconName } from '@/components/kit';
 import { RiderAvatar } from '@/components/rider-avatar';
@@ -11,6 +11,8 @@ import { Colors, Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 const ORANGE = Colors.light.primary;
+/** Room for the slide knob on the left of the label. */
+const KNOB_SPACE = 56;
 const INK = Colors.light.ink;
 /** Secondary text and the not-yet parts of the tracker on orange. */
 const ON_ORANGE_SOFT = '#4A2008';
@@ -336,6 +338,10 @@ const styles = StyleSheet.create({
   menuText: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '500' },
   badge: { borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 2 },
   badgeText: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
+  // Outlined so the near-black track still shows on the dark-mode background.
+  slide: { backgroundColor: INK, borderRadius: Radius.large, minHeight: 64, justifyContent: 'center', padding: 6, borderWidth: 1, borderColor: '#3A3530' },
+  slideText: { color: '#FFFFFF', fontSize: 15, lineHeight: 20, fontWeight: '500', textAlign: 'center', paddingLeft: KNOB_SPACE },
+  knob: { position: 'absolute', left: 6, top: 6, bottom: 6, width: 52, borderRadius: Radius.medium, backgroundColor: ORANGE, alignItems: 'center', justifyContent: 'center' },
   callText: { fontSize: 13, lineHeight: 18, fontWeight: '500' },
 });
 
@@ -468,3 +474,72 @@ export function MenuRow({
   );
 }
 
+
+/**
+ * Slide to confirm: drag the orange knob to the end to confirm (so a pocket tap can't do it). Screen
+ * readers get a single "activate" action instead of the drag; a plain tap on the knob shows a hint.
+ */
+export function SlideToConfirm({ label, onConfirm, busy = false, disabled = false }: { label: string; onConfirm: () => void; busy?: boolean; disabled?: boolean }) {
+  const [width, setWidth] = useState(0);
+  const [x] = useState(() => new Animated.Value(0));
+  const max = Math.max(0, width - KNOB - 12);
+  // The drag handlers read the latest values from this object (updated after each render).
+  // The drag handlers read the latest values from the controller (updated after each render).
+  const [slide] = useState(() => slideController(x));
+  useEffect(() => {
+    slide.update({ max, off: disabled || busy, confirm: onConfirm });
+  });
+
+  return (
+    <View
+      accessible
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled: disabled || busy, busy }}
+      accessibilityActions={[{ name: 'activate', label }]}
+      onAccessibilityAction={(e) => {
+        if (e.nativeEvent.actionName === 'activate' && !disabled && !busy) onConfirm();
+      }}
+      onLayout={(e) => setWidth(e.nativeEvent.layout.width)}
+      style={[styles.slide, (disabled || busy) && { opacity: 0.6 }]}>
+      <Txt style={styles.slideText} numberOfLines={1}>
+        {label}
+      </Txt>
+      <Animated.View {...slide.pan.panHandlers} style={[styles.knob, { transform: [{ translateX: x }] }]}>
+        {busy ? <ActivityIndicator color={INK} /> : <AdminIcon name="slide" size={22} color={INK} />}
+      </Animated.View>
+    </View>
+  );
+}
+
+const KNOB = 52;
+
+type SlideLive = { max: number; off: boolean; confirm: () => void };
+
+/** The knob's drag: follows the finger; past 85% it confirms, otherwise it springs back. */
+function slideController(x: Animated.Value) {
+  let live: SlideLive = { max: 0, off: false, confirm: () => {} };
+  const pan = PanResponder.create({
+    onStartShouldSetPanResponder: () => !live.off,
+    onMoveShouldSetPanResponder: (_, g) => !live.off && Math.abs(g.dx) > 4,
+    onPanResponderTerminationRequest: () => false,
+    onPanResponderMove: (_, g) => x.setValue(Math.min(Math.max(0, g.dx), live.max)),
+    onPanResponderRelease: (_, g) => {
+      const { max, confirm } = live;
+      if (max > 0 && g.dx >= max * 0.85) {
+        Animated.timing(x, { toValue: max, duration: 80, useNativeDriver: false }).start(() => {
+          confirm();
+          Animated.timing(x, { toValue: 0, duration: 250, delay: 400, useNativeDriver: false }).start();
+        });
+      } else {
+        Animated.spring(x, { toValue: 0, useNativeDriver: false }).start();
+      }
+    },
+  });
+  return {
+    pan,
+    update(next: SlideLive) {
+      live = next;
+    },
+  };
+}

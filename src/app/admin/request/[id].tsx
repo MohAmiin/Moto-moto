@@ -10,6 +10,8 @@ import { formatPhone } from '@/lib/format';
 import { useI18n, type TKey } from '@/lib/i18n';
 import {
   countJobPoints,
+  fetchReceiver,
+  type Receiver,
   createAuditLetter,
   dropoffOf,
   fetchTimeline,
@@ -37,6 +39,10 @@ const EVENT: Record<string, TKey> = {
   rated: 'au.rated',
   rating_skipped: 'au.ratingSkipped',
   call_customer: 'au.callCustomer',
+  call_receiver: 'au.callReceiver',
+  receiver_added: 'au.receiverAdded',
+  receiver_changed: 'au.receiverChanged',
+  receiver_removed: 'au.receiverRemoved',
   call_rider: 'au.callRider',
   distance_recorded: 'au.distance',
   dispute_resolved: 'au.resolved',
@@ -65,6 +71,7 @@ export default function AdminRequest() {
   const { request, reload } = useMotoRequest(id);
   const [events, setEvents] = useState<TimelineEvent[]>();
   const [points, setPoints] = useState<number | null>(null);
+  const [receiver, setReceiver] = useState<Receiver | null>(null);
   const [busy, setBusy] = useState<'resolve' | 'keep' | 'letter' | null>(null);
   const [message, setMessage] = useState<{ key: TKey; error: boolean } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -72,9 +79,10 @@ export default function AdminRequest() {
   const loadAudit = useCallback(async () => {
     if (!id) return;
     try {
-      const [list, n] = await Promise.all([fetchTimeline(id), countJobPoints(id)]);
+      const [list, n, r] = await Promise.all([fetchTimeline(id), countJobPoints(id), fetchReceiver(id).catch(() => null)]);
       setEvents(list);
       setPoints(n);
+      setReceiver(r);
     } catch {
       setEvents([]);
     }
@@ -148,6 +156,8 @@ export default function AdminRequest() {
           label={t('au.rider')}
           value={[request.rider_name, riderCode(request.rider_number), request.rider_phone ? formatPhone(request.rider_phone) : null].filter(Boolean).join(' · ') || '—'}
         />
+        {/* Who added it and when is in the timeline below (receiver added / changed). */}
+        <InfoLine label={t('rq.receiver')} value={receiver ? [receiver.name, formatPhone(receiver.phone)].filter(Boolean).join(' · ') : '—'} />
         <InfoLine label={t('rq.pickup')} value={request.pickup_label || t('au.unnamed')} />
         <InfoLine label={t('rq.dropoff')} value={dropoff ? request.dropoff_label || t('au.unnamed') : t('hist.noDropoff')} />
         <InfoLine

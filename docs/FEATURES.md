@@ -25,6 +25,9 @@ customer and the rider agree the details on a phone call. Pilot: Android, Englis
 - **Request a moto.** Only the pickup is needed (your current position, which you can move on the map).
   A drop-off and a short note are optional. The nearest free riders get the request in two waves (a
   wider circle after a minute); the first to accept takes it. Requests expire if nobody accepts.
+- **Request screen:** a full map with pinch, drag, zoom buttons, "show everything" and my location;
+  points are placed by moving the map under a fixed pin. Optional: drop-off, note, and the **receiver's
+  name and phone** (Somaliland number check).
 - **Follow the job:** the rider's position on the map while the job is open, the steps (accepted,
   picked up, delivered) and a Call button.
 - **Did it arrive?** After delivery: Yes or No. No flags the request for staff review. Without a
@@ -48,7 +51,9 @@ customer and the rider agree the details on a phone call. Pilot: Android, Englis
   30 seconds (only while the app is open).
 - **Incoming requests** over any screen: distance to pickup, trip length (or "no drop-off"), note,
   countdown, Skip / Accept.
-- **The job:** where to go, Call the customer, and one button for "I picked it up" / "I delivered it".
+- **The job:** map with a dashed line to the next stop and an estimated time, Call the customer and (if
+  added) **Call the receiver** — the receiver is shown only while the job is open — and **slide to
+  confirm** "picked up" / "delivered".
 - **Smart pickup and delivery** (app open only):
   - "Picked up?" after about a minute within about 60 m of the pickup; if not answered, confirmed
     automatically about 5 minutes later and both sides are told.

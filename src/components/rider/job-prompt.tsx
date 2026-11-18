@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Modal, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { SlideToConfirm } from '@/components/design';
 import { AdminButton, Notice } from '@/components/kit';
 import { Txt } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -57,7 +58,8 @@ export function JobPrompt() {
             </Txt>
           ) : null}
           {failed ? <Notice icon="attention" tone="danger" title={t('rq.errFailed')} /> : null}
-          <AdminButton title={picked ? t('jp.yesPicked') : t('jp.yesDelivered')} kind="accent" icon="check" onPress={yes} loading={busy} style={styles.yes} />
+          {/* A slide, so a pocket tap can't confirm; screen readers get a single action. */}
+          <SlideToConfirm label={picked ? t('jp.yesPicked') : t('jp.yesDelivered')} onConfirm={yes} busy={busy} />
           <AdminButton title={t('jp.notYet')} kind="outline" onPress={dismiss} disabled={busy} />
         </View>
       </View>
@@ -71,5 +73,4 @@ const styles = StyleSheet.create({
   title: { fontSize: 28, lineHeight: 34, fontWeight: '600', textAlign: 'center' },
   body: { fontSize: 15, lineHeight: 21, textAlign: 'center' },
   small: { fontSize: 13, lineHeight: 18, textAlign: 'center' },
-  yes: { minHeight: 64 },
 });
