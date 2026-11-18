@@ -16,8 +16,16 @@ if (!url || !key) {
   );
 }
 
+/**
+ * Where the sign-in is saved on the phone: the supabase-js default name ("sb-<project>-auth-token"),
+ * stated here so the app can read it at startup and open at once (see auth.tsx). Unchanged, so people
+ * stay signed in.
+ */
+export const supabaseStorageKey = `sb-${new URL(url).hostname.split('.')[0]}-auth-token`;
+
 export const supabase = createClient(url, key, {
   auth: {
+    storageKey: supabaseStorageKey,
     // Web keeps the default browser storage; native apps persist the session in AsyncStorage.
     ...(Platform.OS !== 'web' ? { storage: AsyncStorage } : {}),
     autoRefreshToken: true,

@@ -3,6 +3,28 @@
 Why things are the way they are. Newest first. Each entry: the decision, the reason, and what was
 rejected.
 
+## 2026-11-18 — Faster opening
+
+Measured (web build, Chrome "Slow 4G", app code cached like an installed app, admin account, median of
+5): first screen 1.28 s → 0.68 s with a fresh sign-in, 2.0 s (one run 8.4 s) → 0.68 s with an expired
+sign-in; first data 2.47 → 1.89 s and 3.16 → 2.48 s. With no internet the old code showed nothing for
+over 20 s; now the app opens from the saved account in under 0.1 s.
+
+**Open from what's saved, refresh in the background.** The splash used to wait for a sign-in refresh and
+then the profile, one after the other, with no time limit. Now the last account is kept on the phone and
+shown at once; startup calls have an 8 s limit. A failed load never shows the create-profile screen.
+
+**Never wait for GPS to draw.** A GPS fix can take up to 12 s indoors. Screens use the last known
+position (or the district) first and update when the fix arrives.
+
+**Polling is only a backup.** Offers and job changes arrive through the live connection and push;
+polling went from 5 s / 10 s to 10 s / 20 s to leave the connection free for what the screen needs.
+
+**Updates don't block opening** (fallbackToCacheTimeout 0, already the default). The update check at
+launch still uses the connection; checking a few seconds after opening, or on Wi-Fi only, is a native
+setting, so it waits for the next APK. One combined update during family tests, to avoid repeated
+~4 MB downloads.
+
 ## 2026-11-18 — Admin Live screen
 
 **No new tracking.** Live reads only what is already stored. Rider status uses the same 10-minute rule

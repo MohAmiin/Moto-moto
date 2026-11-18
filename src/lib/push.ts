@@ -70,7 +70,10 @@ export async function unregisterPush() {
  */
 export function usePushNotifications(userId: string | null | undefined, language: string, ready: boolean) {
   useEffect(() => {
-    if (userId && ready) registerForPush(language);
+    if (!userId || !ready) return;
+    // After the first screen has its data: registering talks to Expo and the server.
+    const timer = setTimeout(() => registerForPush(language), 2_000);
+    return () => clearTimeout(timer);
   }, [userId, language, ready]);
 
   useEffect(() => {

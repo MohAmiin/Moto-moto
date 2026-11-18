@@ -35,6 +35,7 @@ import {
 import { formatPhone } from '@/lib/format';
 import { fetchMembershipSettings, fetchMemberships, needsPayment } from '@/lib/membership';
 import { useI18n, type TKey } from '@/lib/i18n';
+import { markStartup } from '@/lib/startup-timing';
 import { supabase } from '@/lib/supabase';
 
 /** Something that happened, taken from existing records (no invented events). */
@@ -156,6 +157,7 @@ export default function Overview() {
     }
     setFailed([r, a, p, c, k, calls, newCustomers].some((x) => x.status === 'rejected'));
     setRefreshing(false);
+    markStartup('data');
   }, []);
 
   useAdminRefresh(load, 'admin-overview');

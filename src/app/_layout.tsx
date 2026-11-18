@@ -6,14 +6,20 @@ import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect } from 'react';
-import { Platform, View } from 'react-native';
+import { useEffect, useState } from 'react';
+import { Platform, StyleSheet, View } from 'react-native';
+
+import { AdminButton } from '@/components/kit';
+import { Txt } from '@/components/ui';
+import { Spacing } from '@/constants/theme';
+import { useTheme } from '@/hooks/use-theme';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { loadAppearance } from '@/lib/appearance';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { LanguageProvider, useI18n } from '@/lib/i18n';
 import { usePushNotifications } from '@/lib/push';
+import { markStartup } from '@/lib/startup-timing';
 
 SplashScreen.preventAutoHideAsync();
 loadAppearance();
@@ -34,7 +40,7 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { loading, session, profile } = useAuth();
+  const { loading, session, profile, accountError } = useAuth();
   const { ready, isRTL, language } = useI18n();
   const [fontsLoaded, fontError] = useFonts({ Rubik_400Regular, Rubik_500Medium, Rubik_700Bold, Rubik_800ExtraBold });
   // If the fonts fail to load the app still opens, in the system font.
@@ -43,10 +49,14 @@ function RootNavigator() {
   usePushNotifications(profile?.id, language, !busy);
 
   useEffect(() => {
-    if (!busy) SplashScreen.hideAsync();
+    if (busy) return;
+    SplashScreen.hideAsync();
+    markStartup('screen');
   }, [busy]);
 
   if (busy) return null;
+  // Signed in, but the account couldn't be loaded and nothing is saved on this phone yet.
+  if (session && !profile && accountError) return <CantConnect />;
 
   const role = profile?.role;
   return (
@@ -74,3 +84,35 @@ function RootNavigator() {
     </View>
   );
 }
+
+/** Shown instead of the create-profile screen when the account simply couldn't be loaded. */
+function CantConnect() {
+  const theme = useTheme();
+  const { t } = useI18n();
+  const { refresh, signOut } = useAuth();
+  const [busy, setBusy] = useState(false);
+  return (
+    <View style={[styles.cant, { backgroundColor: theme.background }]}>
+      <Txt style={styles.cantTitle}>{t('cx.offlineTitle')}</Txt>
+      <Txt variant="muted" style={styles.cantBody}>
+        {t('start.cantConnect')}
+      </Txt>
+      <AdminButton
+        title={t('common.retry')}
+        loading={busy}
+        onPress={async () => {
+          setBusy(true);
+          await refresh();
+          setBusy(false);
+        }}
+      />
+      <AdminButton title={t('common.signOut')} kind="outline" onPress={signOut} disabled={busy} />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  cant: { flex: 1, justifyContent: 'center', padding: Spacing.four, gap: Spacing.three },
+  cantTitle: { fontSize: 20, lineHeight: 26, fontWeight: '500', textAlign: 'center' },
+  cantBody: { fontSize: 15, lineHeight: 21, textAlign: 'center' },
+});

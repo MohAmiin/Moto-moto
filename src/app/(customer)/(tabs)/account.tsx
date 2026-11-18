@@ -5,6 +5,7 @@ import { AdminButton, AdminScreen, FilterChips, Panel, SectionTitle, TopBar } fr
 import { DeleteAccount } from '@/components/delete-account';
 import { MyStats } from '@/components/my-stats';
 import { Preferences } from '@/components/preferences';
+import { StartupTimes } from '@/components/startup-times';
 import { Monogram, Txt } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
@@ -55,6 +56,7 @@ export default function Account() {
       </Panel>
 
       <Preferences />
+      <StartupTimes />
 
       <AdminButton title={t('common.signOut')} kind="danger" icon="signOut" onPress={signOut} style={{ marginTop: Spacing.two }} />
       <DeleteAccount />

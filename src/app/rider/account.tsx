@@ -6,6 +6,7 @@ import { AdminButton, AdminScreen, InfoLine, Panel, SectionTitle, TopBar } from 
 import { DeleteAccount } from '@/components/delete-account';
 import { MyStats } from '@/components/my-stats';
 import { Preferences } from '@/components/preferences';
+import { StartupTimes } from '@/components/startup-times';
 import { RiderAvatar } from '@/components/rider-avatar';
 import { RiderMembershipCard } from '@/components/rider-membership-card';
 import { Txt } from '@/components/ui';
@@ -75,6 +76,7 @@ export default function RiderAccount() {
       <RiderMembershipCard membership={membership} />
 
       <Preferences />
+      <StartupTimes />
 
       <AdminButton title={t('common.signOut')} kind="danger" icon="signOut" onPress={signOut} style={{ marginTop: Spacing.two }} />
       <DeleteAccount />

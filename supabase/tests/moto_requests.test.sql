@@ -234,3 +234,23 @@ begin
   perform pg_temp.act_as_owner();
   perform pg_temp.eq((select riders_per_wave from request_settings), 5, 'admin can change riders per wave');
 end $$;
+
+-- my_moto_request_status() (20261018000000_startup_calls.sql) agrees with my_moto_request() in one call.
+do $$
+declare customer uuid; other uuid; rider uuid; req uuid; s record;
+begin
+  customer := pg_temp.new_user('252634360001', 'customer');
+  other := pg_temp.new_user('252634360002', 'customer');
+  rider := pg_temp.new_rider('252634360011');
+  perform pg_temp.riders_off();
+  perform pg_temp.place(rider, 0.3);
+  perform pg_temp.act_as(customer);
+  perform pg_temp.eq((select count(*)::int from my_moto_request_status()), 0, 'nothing open: no row');
+  req := create_moto_request(9.5600, 44.0650, 'Jigjiga Yar', null, null, null, null);
+  select * into s from my_moto_request_status();
+  perform pg_temp.eq(s.id, my_moto_request(), 'same request as my_moto_request()');
+  perform pg_temp.eq(s.status::text, 'searching', 'with its status');
+  perform pg_temp.act_as(other);
+  perform pg_temp.eq((select count(*)::int from my_moto_request_status()), 0, 'other customers see nothing');
+  perform pg_temp.act_as_owner();
+end $$;

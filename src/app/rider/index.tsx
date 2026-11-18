@@ -84,7 +84,8 @@ export default function RiderHome() {
   }, [riderId]);
 
   useEffect(() => {
-    const first = setTimeout(loadStats, 0);
+    // Call-tap figures aren't needed to start: they load 2 s after the screen.
+    const first = setTimeout(loadStats, 2_000);
     const timer = setInterval(loadStats, 60_000);
     return () => {
       clearTimeout(first);

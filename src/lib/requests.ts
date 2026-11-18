@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
 import type { TKey } from '@/lib/i18n';
+import { markStartup } from '@/lib/startup-timing';
 import { supabase } from '@/lib/supabase';
 import type {
   AdminRequestRow,
@@ -130,17 +131,13 @@ export function useMotoRequest(id: string | null | undefined) {
 export function useMyMotoRequest() {
   const [id, setId] = useState<string | null>();
   const [status, setStatus] = useState<RequestStatus | null>(null);
+  // One call for the id and the status (my_moto_request_status), so Home doesn't wait for two.
   const load = useCallback(async () => {
-    const { data, error } = await supabase.rpc('my_moto_request');
+    const { data, error } = await supabase.rpc('my_moto_request_status');
     if (error) return;
-    const next = (data as string | null) ?? null;
-    setId(next);
-    if (!next) {
-      setStatus(null);
-      return;
-    }
-    const detail = await supabase.rpc('moto_request_detail', { p_request_id: next });
-    setStatus(((detail.data as MotoRequestDetail[] | null) ?? [])[0]?.status ?? null);
+    const row = ((data as { id: string; status: RequestStatus }[] | null) ?? [])[0] ?? null;
+    setId(row?.id ?? null);
+    setStatus(row?.status ?? null);
   }, []);
   useFocusEffect(
     useCallback(() => {
@@ -163,7 +160,8 @@ export function useRiderOffers(riderId: string) {
     load,
     `request-offers-${riderId}`,
     (ch) => ch.on('postgres_changes', { event: '*', schema: 'public', table: 'request_offers', filter: `rider_id=eq.${riderId}` }, () => load()),
-    5_000,
+    // The live connection and push bring offers at once; this is only the backup.
+    10_000,
   );
   return { offers, reload: load };
 }
@@ -173,13 +171,16 @@ export function useActiveJob(riderId: string) {
   const [jobId, setJobId] = useState<string | null>();
   const load = useCallback(async () => {
     const { data, error } = await supabase.rpc('my_active_job');
-    if (!error) setJobId((data as string | null) ?? null);
+    if (!error) {
+      setJobId((data as string | null) ?? null);
+      markStartup('data');
+    }
   }, []);
   useLive(
     load,
     `active-job-${riderId}`,
     (ch) => ch.on('postgres_changes', { event: '*', schema: 'public', table: 'moto_requests', filter: `rider_id=eq.${riderId}` }, () => load()),
-    10_000,
+    20_000,
   );
   return { jobId, reload: load };
 }

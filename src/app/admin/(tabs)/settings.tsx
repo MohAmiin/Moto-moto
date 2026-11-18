@@ -4,6 +4,7 @@ import { AdminButton, AdminScreen, InfoLine, Panel, SectionTitle, TopBar } from 
 import { MembershipSettingsSection } from '@/components/admin/membership-settings';
 import { JobSettingsSection, RequestSettingsSection } from '@/components/admin/request-settings';
 import { RiderSignupSettingsSection } from '@/components/admin/rider-signup-settings';
+import { StartupTimes } from '@/components/startup-times';
 import { Preferences } from '@/components/preferences';
 import { Monogram, Txt } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -50,6 +51,7 @@ export default function Settings() {
       <Panel>
         <InfoLine label={t('adm.server')} value={SERVER} last />
       </Panel>
+      <StartupTimes />
 
       <AdminButton title={t('common.signOut')} kind="danger" icon="signOut" onPress={signOut} style={{ marginTop: Spacing.two }} />
     </AdminScreen>

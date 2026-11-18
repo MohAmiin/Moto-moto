@@ -79,6 +79,13 @@ customer and the rider agree the details on a phone call. Pilot: Android, Englis
 - **Settings:** require phone check for riders, request waves (radii, riders per wave, timings), smart pickup/delivery timings, how long
   job GPS points are kept, membership.
 
+## Performance
+
+- Opens from the account saved on the phone, refreshes in the background; startup calls time out after
+  8 s. Screens never wait for a GPS fix to draw.
+- **Startup timer** (Account → About; admin Settings → About): the last 5 launches' times, on this phone
+  only.
+
 ## Data kept (summary)
 
 - The audit timeline of every request is append-only and kept permanently; only admins can read it.

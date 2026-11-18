@@ -1,5 +1,5 @@
 import { router } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AdminButton, AdminScreen, DetailBar, Notice, Panel, TextField } from '@/components/kit';
@@ -9,7 +9,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
 import { useI18n, type TKey } from '@/lib/i18n';
-import { currentLocation, type Coords } from '@/lib/location';
+import { currentLocation, quickLocation, type Coords } from '@/lib/location';
 import { createMotoRequest, kmBetween, requestErrorKey, shortKm } from '@/lib/requests';
 import { ACTIVE_CITY, inCity } from '@/lib/service-area';
 import { supabase } from '@/lib/supabase';
@@ -38,11 +38,9 @@ export default function NewRequest() {
   // A customer with an open request goes straight to it.
   useEffect(() => {
     let active = true;
-    supabase.rpc('my_moto_request').then(async ({ data }) => {
-      if (!active || !data) return;
-      const detail = await supabase.rpc('moto_request_detail', { p_request_id: data });
-      const status = (detail.data as { status: string }[] | null)?.[0]?.status;
-      if (active && status && status !== 'delivered') router.replace({ pathname: '/request/[id]', params: { id: data as string } });
+    supabase.rpc('my_moto_request_status').then(({ data }) => {
+      const row = (data as { id: string; status: string }[] | null)?.[0];
+      if (active && row && row.status !== 'delivered') router.replace({ pathname: '/request/[id]', params: { id: row.id } });
     });
     return () => {
       active = false;
@@ -50,12 +48,19 @@ export default function NewRequest() {
   }, []);
 
   // Start the pickup at your position when it's inside the city; otherwise you place it on the map.
+  // The last known position shows at once; a fresh fix replaces it unless you've moved the pin yourself.
+  const pickupMoved = useRef(false);
   useEffect(() => {
     let active = true;
+    quickLocation().then((c) => {
+      if (!active || !c || !inCity(c) || pickupMoved.current) return;
+      setPickup((p) => p ?? c);
+      setLocating(false);
+    });
     currentLocation().then((r) => {
       if (!active) return;
       setLocating(false);
-      if (r.status === 'ok' && inCity(r.coords)) setPickup(r.coords);
+      if (r.status === 'ok' && inCity(r.coords) && !pickupMoved.current) setPickup(r.coords);
     });
     return () => {
       active = false;
@@ -74,6 +79,7 @@ export default function NewRequest() {
         setError('rq.errOutside');
         return;
       }
+      pickupMoved.current = true;
       setPickup(point);
       if (extras && !dropoff) setPicking('dropoff');
     } else {

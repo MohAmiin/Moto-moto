@@ -815,6 +815,18 @@ const so = {
   "live.minAgo": "{n} daqiiqo kahor",
   "live.hAgo": "{n} saacadood kahor",
   "live.dAgo": "{n} maalmood kahor",
+  // Startup timer
+  "start.title": "Sida degdegga ah ee abku u furmay",
+  "start.none": "Waxaa la cabbiri doonaa marka xigta ee aad furto abka.",
+  "start.screen": "Shaashadda koowaad",
+  "start.data": "Xogta shaashadda koowaad",
+  "start.session": "Soo-gelitaanka la hubiyay",
+  "start.account": "Akoonka la soo dejiyay",
+  "start.saved": "Laga furay akoon kaydsan",
+  "start.yes": "Haa",
+  "start.no": "Maya",
+  "start.earlier": "Hore: {list}",
+  "start.cantConnect": "Akoonkaaga lama soo dejin karin. Hubi internetkaaga oo mar kale isku day.",
 };
 
 export type TKey = keyof typeof so;
@@ -1605,6 +1617,18 @@ const en: Dictionary = {
   "live.minAgo": "{n} min ago",
   "live.hAgo": "{n} h ago",
   "live.dAgo": "{n} days ago",
+  // Startup timer
+  "start.title": "How fast the app opened",
+  "start.none": "Measured from the next time you open the app.",
+  "start.screen": "First screen",
+  "start.data": "First screen's data",
+  "start.session": "Sign-in checked",
+  "start.account": "Account loaded",
+  "start.saved": "Opened from saved account",
+  "start.yes": "Yes",
+  "start.no": "No",
+  "start.earlier": "Earlier: {list}",
+  "start.cantConnect": "Your account couldn't be loaded. Check your internet and try again.",
 };
 
 // Arabic is hidden for the pilot; keys it lacks fall back (see t()).

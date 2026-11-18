@@ -15,10 +15,11 @@ import { useAuth } from '@/lib/auth';
 import { callRider } from '@/lib/call';
 import { minutesAway } from '@/lib/format';
 import { useI18n, type TKey } from '@/lib/i18n';
-import { currentLocation, type Coords, type LocationResult } from '@/lib/location';
-import { useMyMotoRequest } from '@/lib/requests';
+import { currentLocation, quickLocation, type Coords, type LocationResult } from '@/lib/location';
+import { kmBetween, useMyMotoRequest } from '@/lib/requests';
 import { ratingLabel, riderCode } from '@/lib/rider';
 import { ACTIVE_CITY, inCity } from '@/lib/service-area';
+import { markStartup } from '@/lib/startup-timing';
 import { supabase } from '@/lib/supabase';
 import type { NearbyRider } from '@/lib/types';
 
@@ -72,14 +73,19 @@ export default function FindRider() {
       }
       setRiders((data as NearbyRider[]) ?? []);
       setLoadFailed(false);
+      markStartup('data');
       setUpdatedAt(Date.now());
     } catch {
       setLoadFailed(true);
     }
   }, [area]);
 
+  // Riders load at once with the position we already have (or by district); a fresh GPS fix is looked
+  // for in the background and the list reloads only if it moved you noticeably. Nothing waits for GPS.
   const locate = useCallback(async () => {
+    load();
     setLocating(true);
+    const before = coordsRef.current;
     const result = await currentLocation();
     // Keep the last good position if this attempt failed, so the map doesn't jump around.
     if (result.status === 'ok' || !coordsRef.current) {
@@ -87,13 +93,21 @@ export default function FindRider() {
       setLocation(result);
     }
     setLocating(false);
-    await load();
+    const after = coordsRef.current;
+    if (after && (!before || kmBetween(before, after) > 0.1)) load();
   }, [load]);
 
-  // Locate when the screen opens, then keep your dot and the motos live while it stays open.
+  // When the screen opens: the last known position (instant), then live updates while it stays open.
   useFocusEffect(
     useCallback(() => {
-      locate();
+      quickLocation()
+        .then((c) => {
+          if (c && !coordsRef.current) {
+            coordsRef.current = c;
+            setLocation({ status: 'ok', coords: c });
+          }
+        })
+        .finally(locate);
       const timer = setInterval(locate, REFRESH_MS);
       return () => clearInterval(timer);
     }, [locate]),

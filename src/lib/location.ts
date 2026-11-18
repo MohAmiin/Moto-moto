@@ -26,6 +26,21 @@ export type LocationResult =
   /** Permission given but no position (location services off, or no fix in time). */
   | { status: 'unavailable' };
 
+/**
+ * The phone's last known position from the last 2 minutes, at once (no GPS wait, never asks for
+ * permission). Screens show this first and replace it when a fresh fix arrives.
+ */
+export async function quickLocation(): Promise<Coords | null> {
+  try {
+    const { status } = await Location.getForegroundPermissionsAsync();
+    if (status !== 'granted') return null;
+    const last = await Location.getLastKnownPositionAsync({ maxAge: LAST_KNOWN_MAX_AGE_MS });
+    return last ? toCoords(last) : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Asks for location permission if needed and returns the current position, or why there is none. */
 export async function currentLocation(): Promise<LocationResult> {
   try {
@@ -56,6 +71,11 @@ export async function riderPosition(ask: boolean): Promise<Coords | null> {
       : await Location.getForegroundPermissionsAsync();
     if (status !== 'granted') return null;
     if (watched && Date.now() - watched.time < WATCHED_MAX_AGE_MS) return watched.coords;
+    // Going online: a position from the last 2 minutes is good enough to start; the next update refines it.
+    if (ask) {
+      const recent = await Location.getLastKnownPositionAsync({ maxAge: LAST_KNOWN_MAX_AGE_MS });
+      if (recent) return toCoords(recent);
+    }
 
     const fix = await withTimeout(
       Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).then(toCoords),

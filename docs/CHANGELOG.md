@@ -31,7 +31,20 @@ Ships as an over-the-air update to the staging channel (no new APK).
 - Admin **Live** tab: live counts, rider statuses with last seen and a small map, recently active
   customers with open requests. Refreshes every 15 s. Admin only; no new tracking.
 
+- On-device startup timer (Account → About / admin Settings → About): time to first screen, first
+  data, sign-in check and account load for the last 5 launches. Kept on the phone only.
+
 ### Changed
+- **Faster opening:** the app opens from the account saved on the phone and refreshes it in the
+  background; startup calls give up after 8 s (saved account, or a "can't connect / Try again" screen).
+  Before, a failed profile load could wrongly show the create-profile screen.
+- **Never waits for GPS to draw:** customer Home shows riders at once (last known position or district)
+  and refines when a fresh fix arrives; the request screen starts from the last known position; Go online
+  uses a position from the last 2 minutes when there is one.
+- The open request loads in one call instead of two; push setup and riders' call-tap figures start 2 s
+  after the first screen.
+- Backup polling: offers every 10 s (was 5 s), the rider's job every 20 s (was 10 s); live updates and
+  push still deliver at once.
 - Riders share their position every 15 s during a job (30 s otherwise).
 - Requests are kept when an account is deleted (name and number removed unless under review or kept).
 - Account deletion is refused while the person is on a request under review.
@@ -39,9 +52,11 @@ Ships as an over-the-air update to the staging channel (no new APK).
 
 ### Database
 - Migrations `20261014000000_smart_jobs.sql`, `20261015000000_history_by_role.sql`,
-  `20261016000000_rider_approval.sql`, `20261017000000_admin_live.sql` (staging only).
+  `20261016000000_rider_approval.sql`, `20261017000000_admin_live.sql`, `20261018000000_startup_calls.sql` (staging only).
 
 ### Pending
+- **Next APK:** check for updates a few seconds after opening (or on Wi-Fi only) instead of at launch;
+  "Jareeye Moto" display name. Both change the native app config.
 - **App display name "Jareeye Moto"**: held for the next APK build. It is part of the native app config,
   so changing it changes the build fingerprint; it cannot go out as an over-the-air update to the
   current staging APK.
