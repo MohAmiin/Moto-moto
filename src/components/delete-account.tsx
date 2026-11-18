@@ -37,7 +37,9 @@ export function DeleteAccount() {
       if (e) throw e;
       await signOut();
     } catch (e) {
-      setError(t(errorKey(e)));
+      // Refused while a "didn't arrive" request is open: an admin resolves it first.
+      const flagged = String((e as { message?: string } | null)?.message ?? '').includes('flagged request is open');
+      setError(flagged ? t('acct.deleteFlagged') : t(errorKey(e)));
       setDeleting(false);
     }
   }

@@ -9,6 +9,16 @@ const FIX_TIMEOUT_MS = 12_000;
 // A last known position older than this is too stale to show customers.
 const LAST_KNOWN_MAX_AGE_MS = 2 * 60_000;
 
+// During a job the rider's phone already watches GPS (use-job-tracker). Its latest fix is reused for the
+// position updates, so the phone doesn't take a second GPS reading every 15 seconds.
+const WATCHED_MAX_AGE_MS = 20_000;
+let watched: { coords: Coords; time: number } | null = null;
+
+/** Called with each GPS fix while a job is being watched; null when the watch stops. */
+export function setWatchedFix(coords: Coords | null) {
+  watched = coords ? { coords, time: Date.now() } : null;
+}
+
 export type LocationResult =
   | { status: 'ok'; coords: Coords }
   /** Permission refused. `canAskAgain` false means only the phone's Settings can change it. */
@@ -45,6 +55,7 @@ export async function riderPosition(ask: boolean): Promise<Coords | null> {
       ? await Location.requestForegroundPermissionsAsync()
       : await Location.getForegroundPermissionsAsync();
     if (status !== 'granted') return null;
+    if (watched && Date.now() - watched.time < WATCHED_MAX_AGE_MS) return watched.coords;
 
     const fix = await withTimeout(
       Location.getCurrentPositionAsync({ accuracy: Location.Accuracy.Balanced }).then(toCoords),

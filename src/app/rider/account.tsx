@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AdminButton, AdminScreen, InfoLine, Panel, SectionTitle, TopBar } from '@/components/kit';
 import { DeleteAccount } from '@/components/delete-account';
+import { MyStats } from '@/components/my-stats';
 import { Preferences } from '@/components/preferences';
 import { RiderAvatar } from '@/components/rider-avatar';
 import { RiderMembershipCard } from '@/components/rider-membership-card';
@@ -61,6 +62,8 @@ export default function RiderAccount() {
           </Txt>
         ) : null}
       </Panel>
+
+      <MyStats historyPath="/rider/history" />
 
       <SectionTitle title={t('adm.details')} />
       <Panel>

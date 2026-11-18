@@ -4,7 +4,18 @@ import { AppState } from 'react-native';
 
 import type { TKey } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
-import type { AdminRequestRow, MotoRequestDetail, RequestOffer, RequestSettings, RequestStats, RequestStatus } from '@/lib/types';
+import type {
+  AdminRequestRow,
+  CustomerStats,
+  HistoryRow,
+  JobSettingsRow,
+  MotoRequestDetail,
+  RequestOffer,
+  RequestSettings,
+  RequestStats,
+  RequestStatus,
+  RiderStats,
+} from '@/lib/types';
 
 /** Statuses where something is still happening. */
 export const OPEN_STATUSES: readonly RequestStatus[] = ['searching', 'accepted', 'picked_up'];
@@ -33,7 +44,7 @@ export function clock(seconds: number) {
 const ERRORS: [string, TKey][] = [
   ['already have an open request', 'rq.errOpen'],
   ['outside the service area', 'rq.errOutside'],
-  ['drop-off is missing', 'rq.errDropoff'],
+  ['drop-off is invalid', 'rq.errDropoff'],
   ['note is too long', 'rq.errNote'],
   ['too many requests', 'rq.errTooMany'],
   ['already picked it up', 'rq.errPickedUp'],
@@ -176,7 +187,8 @@ export function useActiveJob(riderId: string) {
 export async function createMotoRequest(input: {
   pickup: { lat: number; lng: number };
   pickupLabel: string;
-  dropoff: { lat: number; lng: number };
+  /** Optional: without it the customer and rider agree the destination on the call. */
+  dropoff: { lat: number; lng: number } | null;
   dropoffLabel: string;
   note: string;
 }) {
@@ -184,9 +196,9 @@ export async function createMotoRequest(input: {
     p_pickup_lat: input.pickup.lat,
     p_pickup_lng: input.pickup.lng,
     p_pickup_label: input.pickupLabel,
-    p_dropoff_lat: input.dropoff.lat,
-    p_dropoff_lng: input.dropoff.lng,
-    p_dropoff_label: input.dropoffLabel,
+    p_dropoff_lat: input.dropoff?.lat ?? null,
+    p_dropoff_lng: input.dropoff?.lng ?? null,
+    p_dropoff_label: input.dropoff ? input.dropoffLabel : null,
     p_note: input.note,
   });
   if (error) throw error;
@@ -210,8 +222,161 @@ export async function skipMotoRequest(id: string) {
   if (error) throw error;
 }
 
-export async function setRequestStatus(id: string, status: 'picked_up' | 'delivered') {
-  const { error } = await supabase.rpc('update_request_status', { p_request_id: id, p_status: status });
+/** A request's drop-off point, or null when the customer sent just a pickup. */
+export function dropoffOf(r: { dropoff_lat: number | null; dropoff_lng: number | null }) {
+  return r.dropoff_lat != null && r.dropoff_lng != null ? { lat: r.dropoff_lat, lng: r.dropoff_lng } : null;
+}
+
+/**
+ * Moves the rider's job on. `auto`: confirmed by the app from GPS (the database checks `at` is near the
+ * stop). `distanceKm`: on delivery, the distance measured since Accept. Returns 'ok' or 'already'.
+ */
+export async function setRequestStatus(
+  id: string,
+  status: 'picked_up' | 'delivered',
+  extra: { auto?: boolean; at?: { lat: number; lng: number } | null; distanceKm?: number | null } = {},
+) {
+  const { data, error } = await supabase.rpc('advance_job', {
+    p_request_id: id,
+    p_status: status,
+    p_auto: extra.auto ?? false,
+    p_lat: extra.at?.lat ?? null,
+    p_lng: extra.at?.lng ?? null,
+    p_distance_km: extra.distanceKm != null ? Math.round(extra.distanceKm * 100) / 100 : null,
+  });
+  if (error) throw error;
+  return data as 'ok' | 'already';
+}
+
+/** No drop-off: the rider stopped away from the pickup; the customer is asked "Did it arrive?". */
+export async function reportJobStop(id: string) {
+  const { error } = await supabase.rpc('report_job_stop', { p_request_id: id });
+  if (error) throw error;
+}
+
+/** The distance for a job that was finished without the rider's tap (the customer confirmed it). */
+export async function reportJobDistance(id: string, km: number) {
+  const { error } = await supabase.rpc('report_job_distance', { p_request_id: id, p_km: Math.round(km * 100) / 100 });
+  if (error) throw error;
+}
+
+/** The rider's GPS points for their job (about one every 15 s). Returns how many were stored. */
+export async function addJobPoints(id: string, points: { t: string; lat: number; lng: number; acc: number | null }[]) {
+  const { data, error } = await supabase.rpc('add_job_points', { p_request_id: id, p_points: points });
+  if (error) throw error;
+  return data as number;
+}
+
+/** The customer's answer to "Did it arrive?". */
+export async function confirmArrival(id: string, arrived: boolean) {
+  const { data, error } = await supabase.rpc('confirm_arrival', { p_request_id: id, p_arrived: arrived });
+  if (error) throw error;
+  return data as 'delivered' | 'confirmed' | 'disputed' | 'noted';
+}
+
+/** Logs the rider's Call tap on the customer ("Calls from the app"). Never blocks the call. */
+export function logCustomerCall(requestId: string) {
+  supabase.rpc('log_customer_call', { p_request_id: requestId }).then(({ error }) => {
+    if (error) console.warn('log_customer_call failed', error.message);
+  });
+}
+
+export async function fetchJobSettings() {
+  const { data, error } = await supabase.rpc('job_settings');
+  if (error) throw error;
+  return ((data as JobSettingsRow[] | null) ?? [])[0] ?? null;
+}
+
+export async function fetchHistory(before?: string | null, limit = 30) {
+  const { data, error } = await supabase.rpc('my_request_history', { p_limit: limit, p_before: before ?? null });
+  if (error) throw error;
+  return (data as HistoryRow[] | null) ?? [];
+}
+
+export type StatsPeriod = 'month' | 'year' | 'all';
+
+/** Start of this month / this year in local time, or null for all time. */
+export function periodStart(period: StatsPeriod, now = new Date()) {
+  if (period === 'all') return null;
+  return period === 'month' ? new Date(now.getFullYear(), now.getMonth(), 1) : new Date(now.getFullYear(), 0, 1);
+}
+
+export async function fetchMyStats(period: StatsPeriod) {
+  const since = periodStart(period);
+  const { data, error } = await supabase.rpc('my_stats', { p_since: since ? since.toISOString() : null });
+  if (error) throw error;
+  return data as CustomerStats | RiderStats;
+}
+
+export async function resolveDispute(id: string) {
+  const { error } = await supabase.rpc('admin_resolve_dispute', { p_request_id: id });
+  if (error) throw error;
+}
+
+export type TimelineEvent = {
+  id: number;
+  event: string;
+  actor_kind: 'customer' | 'rider' | 'auto' | 'admin' | 'system';
+  actor_id: string | null;
+  actor_name: string | null;
+  at: string;
+  rider_id: string | null;
+  rider_name: string | null;
+  rider_lat: number | null;
+  rider_lng: number | null;
+  rider_pos_at: string | null;
+  details: Record<string, unknown>;
+};
+
+/** A request's audit trail (admins only). */
+export async function fetchTimeline(id: string) {
+  const { data, error } = await supabase.rpc('admin_request_timeline', { p_request_id: id });
+  if (error) throw error;
+  return (data as TimelineEvent[] | null) ?? [];
+}
+
+/** How many GPS points are stored for a job (admins only). */
+export async function countJobPoints(id: string) {
+  const { count, error } = await supabase.from('job_points').select('id', { count: 'exact', head: true }).eq('request_id', id);
+  if (error) throw error;
+  return count ?? 0;
+}
+
+/** Keep (or release) a job's GPS points past the normal retention. */
+export async function keepEvidence(id: string, keep: boolean) {
+  const { error } = await supabase.rpc('admin_keep_evidence', { p_request_id: id, p_keep: keep });
+  if (error) throw error;
+}
+
+/** Makes the PDF audit letter; returns a link that works for 10 minutes. */
+export async function createAuditLetter(id: string) {
+  const { data, error } = await supabase.functions.invoke<{ url: string }>('audit-letter', { body: { requestId: id } });
+  if (error || !data?.url) throw error ?? new Error('no link');
+  return data.url;
+}
+
+/** "REQ-000123". */
+export const requestCode = (n: number | null | undefined) => (n == null ? null : `REQ-${String(n).padStart(6, '0')}`);
+
+export async function fetchAdminJobSettings() {
+  const { data, error } = await supabase
+    .from('request_settings')
+    .select('stop_radius_m, stop_prompt_seconds, auto_confirm_seconds, away_m, still_seconds, snooze_seconds, point_retention_days')
+    .maybeSingle<JobSettingsRow>();
+  if (error) throw error;
+  return data;
+}
+
+export async function saveJobSettings(s: JobSettingsRow) {
+  const { error } = await supabase.rpc('admin_set_job_settings', {
+    p_stop_radius_m: s.stop_radius_m,
+    p_stop_prompt_seconds: s.stop_prompt_seconds,
+    p_auto_confirm_seconds: s.auto_confirm_seconds,
+    p_away_m: s.away_m,
+    p_still_seconds: s.still_seconds,
+    p_snooze_seconds: s.snooze_seconds,
+    p_point_retention_days: s.point_retention_days,
+  });
   if (error) throw error;
 }
 

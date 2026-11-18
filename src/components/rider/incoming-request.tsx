@@ -109,12 +109,14 @@ export function IncomingRequest() {
                 </View>
                 <View style={styles.stopRow}>
                   <View style={[styles.dot, { backgroundColor: theme.accent }]} />
-                  <Txt style={styles.stopText} numberOfLines={1}>
-                    {offer.dropoff_label || t('rq.dropoff')}
+                  <Txt style={[styles.stopText, offer.trip_km == null && { color: theme.textSecondary }]} numberOfLines={2}>
+                    {offer.trip_km == null ? t('rq.noDropoffOffer') : offer.dropoff_label || t('rq.dropoff')}
                   </Txt>
-                  <Txt variant="muted" style={styles.small}>
-                    {t('rq.tripKm', { d: shortKm(offer.trip_km) ?? '' })}
-                  </Txt>
+                  {offer.trip_km != null ? (
+                    <Txt variant="muted" style={styles.small}>
+                      {t('rq.tripKm', { d: shortKm(offer.trip_km) ?? '' })}
+                    </Txt>
+                  ) : null}
                 </View>
               </View>
               {offer.note ? <Txt style={styles.note}>“{offer.note}”</Txt> : null}

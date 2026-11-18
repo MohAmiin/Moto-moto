@@ -2,7 +2,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { AdminButton, AdminScreen, InfoLine, Panel, SectionTitle, TopBar } from '@/components/kit';
 import { MembershipSettingsSection } from '@/components/admin/membership-settings';
-import { RequestSettingsSection } from '@/components/admin/request-settings';
+import { JobSettingsSection, RequestSettingsSection } from '@/components/admin/request-settings';
 import { Preferences } from '@/components/preferences';
 import { Monogram, Txt } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -40,6 +40,7 @@ export default function Settings() {
       <MembershipSettingsSection />
 
       <RequestSettingsSection />
+      <JobSettingsSection />
 
       <Preferences />
 

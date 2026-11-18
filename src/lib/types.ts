@@ -114,8 +114,9 @@ export type MotoRequestDetail = {
   pickup_lat: number;
   pickup_lng: number;
   pickup_label: string | null;
-  dropoff_lat: number;
-  dropoff_lng: number;
+  /** null when the customer sent just a pickup. */
+  dropoff_lat: number | null;
+  dropoff_lng: number | null;
   dropoff_label: string | null;
   note: string | null;
   created_at: string;
@@ -144,14 +145,28 @@ export type MotoRequestDetail = {
   customer_name: string | null;
   customer_phone: string | null;
   can_rate: boolean;
+  picked_up_by: StepBy | null;
+  delivered_by: StepBy | null;
+  /** No drop-off: when the rider stopped and the customer was asked "Did it arrive?". */
+  arrival_asked_at: string | null;
+  customer_confirmed_at: string | null;
+  customer_disputed_at: string | null;
+  dispute_resolved_at: string | null;
+  distance_km: number | null;
+  distance_source: 'gps' | 'estimate' | null;
+  number: number;
 };
+
+/** Who confirmed a job step: the rider's tap, the app from GPS, or the customer's "Yes". */
+export type StepBy = 'rider' | 'auto' | 'customer';
 
 /** A request offered to the signed-in rider (my_request_offers). No customer details before accepting. */
 export type RequestOffer = {
   request_id: string;
   wave: number;
   distance_km: number;
-  trip_km: number;
+  /** null without a drop-off. */
+  trip_km: number | null;
   pickup_label: string | null;
   dropoff_label: string | null;
   note: string | null;
@@ -179,6 +194,71 @@ export type AdminRequestRow = {
   pickup_label: string | null;
   dropoff_label: string | null;
   offered_count: number;
+  has_dropoff: boolean;
+  picked_up_by: StepBy | null;
+  delivered_by: StepBy | null;
+  distance_km: number | null;
+  distance_source: 'gps' | 'estimate' | null;
+  customer_confirmed_at: string | null;
+  customer_disputed_at: string | null;
+  dispute_resolved_at: string | null;
+  number: number;
+  evidence_held: boolean;
+};
+
+/** One row of "Past requests" (my_request_history), for a customer or a rider. */
+export type HistoryRow = {
+  id: string;
+  status: RequestStatus;
+  created_at: string;
+  ended_at: string | null;
+  pickup_label: string | null;
+  dropoff_label: string | null;
+  has_dropoff: boolean;
+  note: string | null;
+  /** The rider (for a customer) or the customer (for a rider). */
+  other_name: string | null;
+  rider_number: number | null;
+  distance_km: number | null;
+  distance_source: 'gps' | 'estimate' | null;
+  stars: number | null;
+  delivered_by: StepBy | null;
+  customer_confirmed: boolean;
+  customer_disputed: boolean;
+};
+
+export type CustomerStats = {
+  role: 'customer';
+  sent: number;
+  delivered: number;
+  riders: number;
+  top_rider_name: string | null;
+  top_rider_number: number | null;
+  top_rider_uses: number | null;
+};
+
+export type RiderStats = {
+  role: 'rider';
+  delivered: number;
+  distance_km: number;
+  /** Deliveries whose distance is an estimate (straight line) or missing. */
+  distance_estimated: number;
+  customers: number;
+  calls: number;
+  rating: number | null;
+  rating_count: number;
+};
+
+/** GPS prompt timings (admin Settings → Request a moto). */
+export type JobSettingsRow = {
+  stop_radius_m: number;
+  stop_prompt_seconds: number;
+  auto_confirm_seconds: number;
+  away_m: number;
+  still_seconds: number;
+  snooze_seconds: number;
+  /** Admin-only column (not in job_settings()). */
+  point_retention_days?: number;
 };
 
 export type RequestStats = {

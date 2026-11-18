@@ -3,6 +3,7 @@ import { StyleSheet, View } from 'react-native';
 
 import { AdminButton, AdminScreen, FilterChips, Panel, SectionTitle, TopBar } from '@/components/kit';
 import { DeleteAccount } from '@/components/delete-account';
+import { MyStats } from '@/components/my-stats';
 import { Preferences } from '@/components/preferences';
 import { Monogram, Txt } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
@@ -40,6 +41,8 @@ export default function Account() {
           </View>
         </View>
       </Panel>
+
+      <MyStats historyPath="/history" />
 
       <SectionTitle title={t('acct.deliveryDistrict')} />
       <Panel>

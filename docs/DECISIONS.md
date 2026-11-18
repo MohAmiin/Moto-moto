@@ -1,0 +1,55 @@
+# Decisions
+
+Why things are the way they are. Newest first. Each entry: the decision, the reason, and what was
+rejected.
+
+## 2026-11-18 — Request a moto, round 2
+
+**Drop-off is optional.** The app's main job is to connect customer and rider; they agree details on
+the call. A request needs only the pickup.
+
+**Distance is measured on the rider's phone** (sum of GPS movement from Accept to Delivered, ignoring
+jitter, inaccurate readings and one-off jumps), sent once per job. A straight-line pickup → drop-off
+estimate is used only when no GPS reached us, and shown as "approx.". Rejected: estimate-only (wrong
+for real routes, impossible without a drop-off).
+
+**Auto-confirm only where the place is known.** Pickup, and delivery at a drop-off that was set, may be
+confirmed automatically after the rider has stayed at the spot (about 1 minute for the prompt, then
+about 5 more). Without a drop-off the app never marks it delivered by itself: the rider gets a prompt
+(only after moving more than 300 m from the pickup and stopping for 2 minutes) and the customer is asked
+"Did it arrive?". The database re-checks the rider's position for automatic steps. Never from a single
+GPS reading; fake-GPS readings are ignored. All timings are admin settings so they can be tuned after
+testing.
+
+**App open only.** No background location: simpler permissions, no battery drain when the app is closed.
+
+**Location frequency.** Every 15 s during a job, 30 s otherwise (online only). One GPS point every 15 s
+is stored during a job for the audit.
+
+**"Calls from the app" counts taps.** The app cannot know whether a call connected; the label says so.
+
+**Audit trail is append-only.** Every step is written by database triggers (not by the app), with who
+did it, when and where the rider was. Nobody can edit or delete it through the app or API; only admins
+can read it. Kept permanently.
+
+**Job GPS points:** rider only, during a job only, readable by that rider and admins. Deleted after the
+retention period (default 30 days, admin setting). Flagged requests and requests an admin keeps as
+evidence keep their points until resolved / released, then for the retention period.
+
+**Deleted accounts.** Requests and their audit stay, without the name and phone number, unless the
+request is under review or kept as evidence. Deleting an account is refused while that person is on a
+request under review; staff resolve it first.
+
+**Audit letter is made on the server** (Edge Function, as the calling admin) and stored in a private
+bucket; the admin gets a link valid for 10 minutes. The route is a clean drawing (path, pickup and
+drop-off pins, scale bar) with no street map, to avoid depending on a map-tile service.
+
+**Rider's calls to customers are a separate table** from customers' calls to riders, because the
+existing call log is read as "taps on a rider" in many places.
+
+## Earlier
+
+- Pilot is Android only, English and Somali (Arabic hidden).
+- Delivery only for this release; skilled workers maybe later.
+- Membership exists but stays off for the pilot.
+- No paid services at this stage.

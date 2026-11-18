@@ -114,7 +114,7 @@ export default function RiderHome() {
           showProfile={false}
         />
       }>
-      {jobId ? <ActiveJob jobId={jobId} /> : null}
+      {jobId ? <ActiveJob /> : null}
 
       {/* Availability first: it's what riders check on the road. */}
       <Panel>

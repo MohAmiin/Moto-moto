@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AdminButton, AdminScreen, DetailBar, Notice, Panel, TextField } from '@/components/kit';
 import { LiveMap, type LiveMapData } from '@/components/live-map';
-import { Txt } from '@/components/ui';
+import { LinkButton, Txt } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
@@ -16,14 +16,18 @@ import { supabase } from '@/lib/supabase';
 
 const NOTE_MAX = 140;
 
-/** Request a moto: pickup (starts at your location), drop-off (tap the map), a short note, send. */
+/**
+ * Request a moto: the pickup (starts at your location) is all that's needed. A drop-off and a short
+ * note are optional, behind "Add drop-off or note"; otherwise customer and rider agree on the call.
+ */
 export default function NewRequest() {
   const theme = useTheme();
   const { t } = useI18n();
   const { profile } = useAuth();
   const [pickup, setPickup] = useState<Coords | null>(null);
   const [dropoff, setDropoff] = useState<Coords | null>(null);
-  const [picking, setPicking] = useState<'pickup' | 'dropoff'>('dropoff');
+  const [picking, setPicking] = useState<'pickup' | 'dropoff'>('pickup');
+  const [extras, setExtras] = useState(false);
   const [pickupLabel, setPickupLabel] = useState(profile?.district ?? '');
   const [dropoffLabel, setDropoffLabel] = useState('');
   const [note, setNote] = useState('');
@@ -52,7 +56,6 @@ export default function NewRequest() {
       if (!active) return;
       setLocating(false);
       if (r.status === 'ok' && inCity(r.coords)) setPickup(r.coords);
-      else setPicking('pickup');
     });
     return () => {
       active = false;
@@ -60,8 +63,8 @@ export default function NewRequest() {
   }, []);
 
   const mapData = useMemo<LiveMapData>(
-    () => ({ me: null, riders: [], pickup, dropoff, picking, recenter: pickup && dropoff ? 1 : 0 }),
-    [pickup, dropoff, picking],
+    () => ({ me: null, riders: [], pickup, dropoff: extras ? dropoff : null, picking, recenter: pickup && extras && dropoff ? 1 : 0 }),
+    [pickup, dropoff, picking, extras],
   );
 
   function onPick(point: Coords) {
@@ -72,7 +75,7 @@ export default function NewRequest() {
         return;
       }
       setPickup(point);
-      if (!dropoff) setPicking('dropoff');
+      if (extras && !dropoff) setPicking('dropoff');
     } else {
       setDropoff(point);
     }
@@ -80,11 +83,10 @@ export default function NewRequest() {
 
   async function send() {
     if (!pickup) return setError('rq.needPickup');
-    if (!dropoff) return setError('rq.needDropoff');
     setSending(true);
     setError(null);
     try {
-      const id = await createMotoRequest({ pickup, pickupLabel, dropoff, dropoffLabel, note });
+      const id = await createMotoRequest({ pickup, pickupLabel, dropoff: extras ? dropoff : null, dropoffLabel, note: extras ? note : '' });
       router.replace({ pathname: '/request/[id]', params: { id } });
     } catch (e) {
       setError(requestErrorKey(e));
@@ -101,7 +103,13 @@ export default function NewRequest() {
         <LiveMap data={mapData} height={260} rounded={false} onPick={onPick} />
       </Panel>
       <Txt variant="muted" style={styles.hint} accessibilityLiveRegion="polite">
-        {locating ? t('rq.locating') : picking === 'pickup' ? t('rq.tapPickup', { city }) : t('rq.tapDropoff')}
+        {locating
+          ? t('rq.locating')
+          : !pickup
+            ? t('rq.tapPickup', { city })
+            : picking === 'pickup'
+              ? t('rq.movePickup')
+              : t('rq.tapDropoff')}
       </Txt>
 
       <Panel>
@@ -114,33 +122,61 @@ export default function NewRequest() {
           onPress={() => setPicking('pickup')}
         />
         <TextField label={t('rq.pickupPlace')} value={pickupLabel} onChangeText={setPickupLabel} placeholder={t('rq.pickupPlaceHint')} maxLength={80} />
-        <View style={[styles.divider, { backgroundColor: theme.hairline }]} />
-        <StopRow
-          kind="dropoff"
-          active={picking === 'dropoff'}
-          title={t('rq.dropoff')}
-          value={dropoff ? (trip ? t('rq.tripKm', { d: trip }) : t('rq.pointSet')) : t('rq.notSet')}
-          action={dropoff ? t('rq.change') : t('rq.set')}
-          onPress={() => setPicking('dropoff')}
-        />
-        <TextField label={t('rq.dropoffPlace')} value={dropoffLabel} onChangeText={setDropoffLabel} placeholder={t('rq.dropoffPlaceHint')} maxLength={80} />
+        {extras ? (
+          <>
+            <View style={[styles.divider, { backgroundColor: theme.hairline }]} />
+            <StopRow
+              kind="dropoff"
+              active={picking === 'dropoff'}
+              title={t('rq.dropoffOptional')}
+              value={dropoff ? (trip ? t('rq.tripKm', { d: trip }) : t('rq.pointSet')) : t('rq.notSet')}
+              action={dropoff ? t('rq.change') : t('rq.set')}
+              onPress={() => setPicking('dropoff')}
+            />
+            {dropoff ? (
+              <TextField label={t('rq.dropoffPlace')} value={dropoffLabel} onChangeText={setDropoffLabel} placeholder={t('rq.dropoffPlaceHint')} maxLength={80} />
+            ) : null}
+          </>
+        ) : null}
       </Panel>
 
-      <TextField
-        label={t('rq.note')}
-        value={note}
-        onChangeText={(v) => setNote(v.slice(0, NOTE_MAX))}
-        placeholder={t('rq.noteHint')}
-        multiline
-        maxLength={NOTE_MAX}
-        help={t('rq.noteCount', { n: note.length, max: NOTE_MAX })}
-      />
+      {extras ? (
+        <>
+          <TextField
+            label={t('rq.note')}
+            value={note}
+            onChangeText={(v) => setNote(v.slice(0, NOTE_MAX))}
+            placeholder={t('rq.noteHint')}
+            multiline
+            maxLength={NOTE_MAX}
+            help={t('rq.noteCount', { n: note.length, max: NOTE_MAX })}
+          />
+          <LinkButton
+            title={t('rq.removeExtras')}
+            onPress={() => {
+              setExtras(false);
+              setDropoff(null);
+              setDropoffLabel('');
+              setNote('');
+              setPicking('pickup');
+            }}
+          />
+        </>
+      ) : (
+        <LinkButton
+          title={t('rq.addExtras')}
+          onPress={() => {
+            setExtras(true);
+            setPicking('dropoff');
+          }}
+        />
+      )}
 
       {error ? <Notice icon="attention" tone="danger" title={t(error)} /> : null}
       <Txt variant="muted" style={styles.small}>
         {t('rq.howItWorks')}
       </Txt>
-      <AdminButton title={t('rq.send')} kind="accent" icon="delivery" onPress={send} loading={sending} disabled={!pickup || !dropoff} style={styles.send} />
+      <AdminButton title={t('rq.send')} kind="accent" icon="delivery" onPress={send} loading={sending} disabled={!pickup} style={styles.send} />
     </AdminScreen>
   );
 }

@@ -5,8 +5,10 @@ import { riderPosition } from '@/lib/location';
 import { RiderAvailability, type AvailabilityStore } from '@/lib/rider-availability';
 import { supabase } from '@/lib/supabase';
 
-// While online, refresh the rider's position and "last seen" so people see who is really available.
+// While online, refresh the rider's position and "last seen" so people see who is really available:
+// every 30 seconds, or every 15 seconds during a job so the customer can follow the rider.
 const PING_MS = 30_000;
+const JOB_PING_MS = 15_000;
 // "I'm on a delivery" hides the driver for this long, in case they forget to come back.
 const BUSY_MINUTES = 45;
 
@@ -51,11 +53,11 @@ function supabaseStore(riderId: string): AvailabilityStore {
 
 /**
  * Online / busy state for the rider screen. Changes show only after they are saved; while online,
- * the position is refreshed every 30 seconds and straight away when the app comes back to the front.
+ * the position is refreshed every 30 seconds (15 during a job) and straight away when the app comes back to the front.
  * When the phone locks or the app goes to the background the updates pause, and after 10 minutes
  * customers stop seeing the rider until they come back.
  */
-export function useRiderAvailability(riderId: string, initial: { online: boolean; busyUntil: string | null }) {
+export function useRiderAvailability(riderId: string, initial: { online: boolean; busyUntil: string | null }, onJob = false) {
   const [controller] = useState(
     () => new RiderAvailability(supabaseStore(riderId), initial, { busyMinutes: BUSY_MINUTES }),
   );
@@ -66,7 +68,7 @@ export function useRiderAvailability(riderId: string, initial: { online: boolean
   useEffect(() => {
     if (!state.online) return;
     const first = setTimeout(() => controller.heartbeat(), 0);
-    const timer = setInterval(() => controller.heartbeat(), PING_MS);
+    const timer = setInterval(() => controller.heartbeat(), onJob ? JOB_PING_MS : PING_MS);
     const sub = AppState.addEventListener('change', (next) => {
       if (next === 'active') {
         setNow(Date.now());
@@ -78,7 +80,7 @@ export function useRiderAvailability(riderId: string, initial: { online: boolean
       clearInterval(timer);
       sub.remove();
     };
-  }, [controller, state.online]);
+  }, [controller, state.online, onJob]);
 
   // Re-render when the busy time runs out, so the screen switches back to "online" by itself.
   const busy = state.online && state.busyUntil != null && new Date(state.busyUntil).getTime() > now;

@@ -1,23 +1,26 @@
+import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { RefreshControl, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { AdminScreen, Badge, DetailBar, EmptyNote, FilterChips, Notice, Panel, StatCard, type BadgeTone } from '@/components/kit';
 import { Txt } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useI18n, type TKey } from '@/lib/i18n';
-import { clock, fetchAdminRequests, fetchRequestStats } from '@/lib/requests';
+import { clock, fetchAdminRequests, fetchRequestStats, requestCode, shortKm } from '@/lib/requests';
 import { riderCode } from '@/lib/rider';
 import { supabase } from '@/lib/supabase';
 import type { AdminRequestRow, RequestStats, RequestStatus } from '@/lib/types';
 
-type Period = 'today' | 'week' | 'month';
+type Period = 'today' | 'week' | 'month' | 'review';
 
 function since(period: Period) {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
   if (period === 'week') d.setDate(d.getDate() - 6);
   if (period === 'month') d.setDate(d.getDate() - 29);
+  // "Needs review" lists every unresolved flag, however old; its figures cover the last 30 days.
+  if (period === 'review') d.setDate(d.getDate() - 29);
   return d;
 }
 
@@ -30,7 +33,9 @@ const STATUS: Record<RequestStatus, { key: TKey; tone: BadgeTone }> = {
   expired: { key: 'rq.stExpired', tone: 'warning' },
 };
 
-/** Every request with its status and times, and the period's figures. Updates live. */
+const needsReview = (r: AdminRequestRow) => !!r.customer_disputed_at && !r.dispute_resolved_at;
+
+/** Every request with its status and times, and the period's figures. Tap one for its audit trail. Updates live. */
 export default function AdminRequests() {
   const theme = useTheme();
   const { t, locale } = useI18n();
@@ -68,7 +73,11 @@ export default function AdminRequests() {
   // A figure: loading (undefined), failed (null), or the number.
   const figure = (n: number | undefined) => (stats === undefined ? (failed ? null : undefined) : (n ?? 0));
   const from = since(period).getTime();
-  const shown = useMemo(() => (rows ?? []).filter((r) => new Date(r.created_at).getTime() >= from), [rows, from]);
+  const shown = useMemo(
+    () => (rows ?? []).filter((r) => (period === 'review' ? needsReview(r) : new Date(r.created_at).getTime() >= from)),
+    [rows, from, period],
+  );
+  const reviewCount = (rows ?? []).filter(needsReview).length;
   const time = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) : '—');
   const day = (iso: string) => new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
 
@@ -90,6 +99,7 @@ export default function AdminRequests() {
           { id: 'today', label: t('rq.today') },
           { id: 'week', label: t('rq.week') },
           { id: 'month', label: t('rq.month') },
+          { id: 'review', label: t('au.needsReview'), count: reviewCount },
         ]}
         value={period}
         onChange={setPeriod}
@@ -124,28 +134,42 @@ export default function AdminRequests() {
             const acceptedIn = r.accepted_at ? (new Date(r.accepted_at).getTime() - new Date(r.created_at).getTime()) / 1000 : null;
             const ended = r.delivered_at ?? r.cancelled_at ?? r.expired_at;
             return (
-              <View key={r.id} style={[styles.row, i < shown.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.hairline }]}>
+              <Pressable
+                key={r.id}
+                accessibilityRole="button"
+                onPress={() => router.push({ pathname: '/admin/request/[id]', params: { id: r.id } })}
+                style={({ pressed }) => [
+                  styles.row,
+                  i < shown.length - 1 && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.hairline },
+                  pressed && { opacity: 0.7 },
+                ]}>
                 <View style={styles.rowHead}>
                   <Txt style={styles.who} numberOfLines={1}>
                     {r.rider_name ? `${r.customer_name} → ${r.rider_name}` : r.customer_name}
                   </Txt>
+                  {needsReview(r) ? <Badge tone="warning" label={t('hist.notArrived')} /> : null}
                   <Badge tone={s.tone} label={t(s.key)} />
                 </View>
                 <Txt variant="muted" style={styles.small} numberOfLines={1}>
-                  {[r.pickup_label, r.dropoff_label].filter(Boolean).join(' → ') || '—'}
+                  {[r.pickup_label || t('rq.pickup'), r.has_dropoff ? r.dropoff_label || t('rq.dropoff') : t('hist.noDropoff')].join(' → ')}
                 </Txt>
                 <Txt variant="muted" style={styles.small}>
                   {[
+                    requestCode(r.number),
                     `${day(r.created_at)} ${time(r.created_at)}`,
                     t('rq.offeredTo', { n: r.offered_count }),
                     acceptedIn != null ? t('rq.acceptedIn', { time: clock(acceptedIn) }) : null,
                     r.rider_number != null ? riderCode(r.rider_number) : null,
                     ended ? t('rq.endedAt', { time: time(ended) }) : null,
+                    r.distance_km != null ? shortKm(Number(r.distance_km)) : null,
+                    r.picked_up_by === 'auto' || r.delivered_by === 'auto' ? t('hist.auto') : null,
+                    r.delivered_by === 'customer' ? t('hist.byCustomer') : null,
+                    r.evidence_held && !needsReview(r) ? t('au.kept') : null,
                   ]
                     .filter(Boolean)
                     .join(' · ')}
                 </Txt>
-              </View>
+              </Pressable>
             );
           })
         )}

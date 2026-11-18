@@ -8,31 +8,33 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { telUrl } from '@/lib/call-log';
 import { useI18n } from '@/lib/i18n';
-import { kmBetween, setRequestStatus, shortKm, useMotoRequest } from '@/lib/requests';
+import { useJobTracker } from '@/lib/job-tracker-context';
+import { dropoffOf, kmBetween, logCustomerCall, shortKm } from '@/lib/requests';
 import { useAvailability } from '@/lib/rider-availability-context';
-import { useRiderRequests } from '@/lib/rider-requests-context';
 
 /**
  * The rider's current job: where to go next, the customer to call, and one button that moves it on
- * (I picked it up, then I delivered it). While it is open the rider counts as busy.
+ * (I picked it up, then I delivered it). While it is open the rider counts as busy. The app also asks
+ * "Picked up? / Delivered?" from GPS (JobPrompt) and may confirm by itself; this card says when it did.
+ * Without a drop-off the destination is agreed on the call.
  */
-export function ActiveJob({ jobId }: { jobId: string }) {
+export function ActiveJob() {
   const theme = useTheme();
   const { t } = useI18n();
-  const { request } = useMotoRequest(jobId);
+  const { request, confirm, autoDone, clearAutoDone, distanceKm, watching } = useJobTracker();
   const { coords } = useAvailability();
-  const { reloadJob } = useRiderRequests();
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
 
   const picked = request?.status === 'picked_up';
-  const target = request ? (picked ? { lat: request.dropoff_lat, lng: request.dropoff_lng } : { lat: request.pickup_lat, lng: request.pickup_lng }) : null;
+  const dropoff = request ? dropoffOf(request) : null;
+  const target = request ? (picked ? dropoff : { lat: request.pickup_lat, lng: request.pickup_lng }) : null;
   const mapData = useMemo<LiveMapData>(
     () => ({
       me: coords ? { ...coords, label: t('map.you') } : null,
       riders: [],
       pickup: request ? { lat: request.pickup_lat, lng: request.pickup_lng } : null,
-      dropoff: request ? { lat: request.dropoff_lat, lng: request.dropoff_lng } : null,
+      dropoff: request ? dropoffOf(request) : null,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [coords?.lat, coords?.lng, request?.id, t],
@@ -54,17 +56,24 @@ export function ActiveJob({ jobId }: { jobId: string }) {
     setSaving(true);
     setFailed(false);
     try {
-      await setRequestStatus(request!.id, picked ? 'delivered' : 'picked_up');
-      reloadJob();
+      await confirm(picked ? 'delivered' : 'picked_up');
     } catch {
       setFailed(true);
     }
     setSaving(false);
   }
 
+  function callCustomer() {
+    logCustomerCall(request!.id);
+    Linking.openURL(telUrl(request!.customer_phone!));
+  }
+
   const away = coords && target ? shortKm(kmBetween(coords, target)) : null;
   return (
     <>
+      {autoDone === 'picked_up' && picked ? (
+        <Notice icon="check" tone="info" title={t('jp.autoPicked')} body={t('jp.autoPickedBody')} action={{ label: t('jp.gotIt'), onPress: clearAutoDone }} />
+      ) : null}
       <Panel padded={false}>
         <LiveMap data={mapData} height={200} rounded={false} />
       </Panel>
@@ -76,7 +85,9 @@ export function ActiveJob({ jobId }: { jobId: string }) {
         <View style={styles.stopRow}>
           <View style={[styles.dot, { backgroundColor: picked ? theme.accent : theme.primary }]} />
           <Txt style={styles.stopText} numberOfLines={2}>
-            {(picked ? request.dropoff_label : request.pickup_label) || (picked ? t('rq.dropoff') : t('rq.pickup'))}
+            {picked && !dropoff
+              ? t('rq.noDropoffRider')
+              : (picked ? request.dropoff_label : request.pickup_label) || (picked ? t('rq.dropoff') : t('rq.pickup'))}
           </Txt>
           {away ? (
             <Txt variant="muted" style={styles.small}>
@@ -96,7 +107,7 @@ export function ActiveJob({ jobId }: { jobId: string }) {
             </Txt>
           </View>
           {request.customer_phone ? (
-            <AdminButton title={t('rq.callCustomer')} kind="outline" icon="phone" onPress={() => Linking.openURL(telUrl(request.customer_phone!))} />
+            <AdminButton title={t('rq.callCustomer')} kind="outline" icon="phone" onPress={callCustomer} />
           ) : null}
         </View>
       </Panel>
@@ -104,6 +115,11 @@ export function ActiveJob({ jobId }: { jobId: string }) {
       <AdminButton title={picked ? t('rq.delivered') : t('rq.pickedUp')} onPress={advance} loading={saving} style={styles.main} />
       <Txt variant="muted" style={styles.small}>
         {picked ? t('rq.deliveredHint') : t('rq.pickedUpHint')}
+      </Txt>
+      <Txt variant="muted" style={styles.small}>
+        {[watching ? t('jp.watching') : t('jp.notWatching'), distanceKm > 0 ? t('jp.soFar', { d: shortKm(distanceKm) ?? '' }) : null]
+          .filter(Boolean)
+          .join(' · ')}
       </Txt>
     </>
   );

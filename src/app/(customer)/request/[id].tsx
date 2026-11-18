@@ -11,7 +11,18 @@ import { useTheme } from '@/hooks/use-theme';
 import { callRider } from '@/lib/call';
 import { minutesAway } from '@/lib/format';
 import { useI18n, type TKey } from '@/lib/i18n';
-import { cancelMotoRequest, clock, kmBetween, rateMotoRequest, requestErrorKey, shortKm, useMotoRequest, useTicker } from '@/lib/requests';
+import {
+  cancelMotoRequest,
+  clock,
+  confirmArrival,
+  dropoffOf,
+  kmBetween,
+  rateMotoRequest,
+  requestErrorKey,
+  shortKm,
+  useMotoRequest,
+  useTicker,
+} from '@/lib/requests';
 import { ratingLabel, riderCode } from '@/lib/rider';
 import { supabase } from '@/lib/supabase';
 import type { MotoRequestDetail, NearbyRider } from '@/lib/types';
@@ -20,7 +31,7 @@ import type { MotoRequestDetail, NearbyRider } from '@/lib/types';
 export default function RequestScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { t } = useI18n();
-  const { request, failed } = useMotoRequest(id);
+  const { request, failed, reload } = useMotoRequest(id);
 
   const title =
     request?.status === 'searching'
@@ -53,7 +64,7 @@ export default function RequestScreen() {
           <AdminButton title={t('rq.close')} kind="outline" onPress={() => router.navigate('/')} />
         </Panel>
       ) : (
-        <Job request={request} />
+        <Job request={request} reload={reload} />
       )}
     </AdminScreen>
   );
@@ -188,12 +199,17 @@ function Expired({ request }: { request: MotoRequestDetail }) {
 }
 
 /** Accepted, picked up or delivered: the rider, their position, the steps; rating after delivery. */
-function Job({ request }: { request: MotoRequestDetail }) {
+function Job({ request, reload }: { request: MotoRequestDetail; reload: () => void }) {
   const { t, locale } = useI18n();
   const { cancel, busy, confirming, setConfirming, error } = useCancel(request);
   const riderAt = request.rider_lat != null && request.rider_lng != null ? { lat: request.rider_lat, lng: request.rider_lng } : null;
-  const target = request.status === 'accepted' ? { lat: request.pickup_lat, lng: request.pickup_lng } : { lat: request.dropoff_lat, lng: request.dropoff_lng };
-  const minutes = riderAt && request.status !== 'delivered' ? minutesAway(kmBetween(riderAt, target)) : null;
+  const dropoff = dropoffOf(request);
+  // Without a drop-off there's no ETA after pickup: the destination was agreed on the call.
+  const target = request.status === 'accepted' ? { lat: request.pickup_lat, lng: request.pickup_lng } : dropoff;
+  const minutes = riderAt && target && request.status !== 'delivered' ? minutesAway(kmBetween(riderAt, target)) : null;
+  // After delivery: "Did it arrive?" first (within 3 days, once), then the rating.
+  const askArrival =
+    request.status === 'delivered' && !request.customer_confirmed_at && !request.customer_disputed_at && request.can_rate;
   const time = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) : null);
 
   const mapData = useMemo<LiveMapData>(
@@ -201,7 +217,7 @@ function Job({ request }: { request: MotoRequestDetail }) {
       me: null,
       riders: riderAt ? [{ id: 'rider', lat: riderAt.lat, lng: riderAt.lng, title: request.rider_name ?? '', subtitle: riderCode(request.rider_number)?.replace(/[⁦⁩]/g, '') }] : [],
       pickup: { lat: request.pickup_lat, lng: request.pickup_lng },
-      dropoff: { lat: request.dropoff_lat, lng: request.dropoff_lng },
+      dropoff,
       selected: 'rider',
     }),
     // Re-centre only when the rider's position or the job step changes.
@@ -256,6 +272,7 @@ function Job({ request }: { request: MotoRequestDetail }) {
             request.accepted_at && `${t('rq.sAccepted')} ${time(request.accepted_at)}`,
             request.picked_up_at && `${t('rq.sPicked')} ${time(request.picked_up_at)}`,
             request.delivered_at && `${t('rq.sDelivered')} ${time(request.delivered_at)}`,
+            request.picked_up_by === 'auto' || request.delivered_by === 'auto' ? t('rq.autoMarked') : null,
           ]
             .filter(Boolean)
             .join(' · ')}
@@ -264,7 +281,14 @@ function Job({ request }: { request: MotoRequestDetail }) {
 
       <Stops request={request} />
 
-      {request.status === 'delivered' ? <RateDelivery request={request} /> : null}
+      {request.status === 'picked_up' && !dropoff ? <ArrivedNoDropoff request={request} reload={reload} /> : null}
+      {askArrival ? <DidItArrive request={request} reload={reload} /> : null}
+      {request.status === 'delivered' && !askArrival ? (
+        <>
+          {request.customer_disputed_at ? <Notice icon="attention" title={t('rq.disputedTitle')} body={t('rq.disputedBody')} /> : null}
+          <RateDelivery request={request} />
+        </>
+      ) : null}
 
       {request.status === 'accepted' ? (
         <>
@@ -274,7 +298,7 @@ function Job({ request }: { request: MotoRequestDetail }) {
           ) : null}
           <AdminButton title={confirming ? t('rq.cancelYes') : t('rq.cancel')} kind={confirming ? 'danger' : 'outline'} onPress={cancel} loading={busy} />
         </>
-      ) : request.status === 'picked_up' ? (
+      ) : request.status === 'picked_up' && dropoff ? (
         <Txt variant="muted" style={styles.small}>
           {t('rq.pickedHint')}
         </Txt>
@@ -303,7 +327,8 @@ function Steps({ status }: { status: MotoRequestDetail['status'] }) {
 function Stops({ request }: { request: MotoRequestDetail }) {
   const theme = useTheme();
   const { t } = useI18n();
-  const trip = shortKm(kmBetween({ lat: request.pickup_lat, lng: request.pickup_lng }, { lat: request.dropoff_lat, lng: request.dropoff_lng }));
+  const dropoff = dropoffOf(request);
+  const trip = dropoff ? shortKm(kmBetween({ lat: request.pickup_lat, lng: request.pickup_lng }, dropoff)) : null;
   return (
     <Panel>
       <View style={styles.stopRow}>
@@ -314,18 +339,93 @@ function Stops({ request }: { request: MotoRequestDetail }) {
       </View>
       <View style={styles.stopRow}>
         <View style={[styles.dot, { backgroundColor: theme.accent }]} />
-        <Txt style={styles.stopText} numberOfLines={1}>
-          {request.dropoff_label || t('rq.dropoff')}
+        <Txt style={[styles.stopText, !dropoff && { color: theme.textSecondary }]} numberOfLines={2}>
+          {dropoff ? request.dropoff_label || t('rq.dropoff') : t('rq.noDropoffCustomer')}
         </Txt>
-        <Txt variant="muted" style={styles.small}>
-          {trip}
-        </Txt>
+        {trip ? (
+          <Txt variant="muted" style={styles.small}>
+            {trip}
+          </Txt>
+        ) : null}
       </View>
       {request.note ? (
         <Txt variant="muted" style={styles.small}>
           “{request.note}”
         </Txt>
       ) : null}
+    </Panel>
+  );
+}
+
+/** No drop-off, picked up: the customer says when it arrived (the rider's app asks them when the rider stops). */
+function ArrivedNoDropoff({ request, reload }: { request: MotoRequestDetail; reload: () => void }) {
+  const { t } = useI18n();
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [notYet, setNotYet] = useState<string | null>(null);
+  // "Not yet" hides the question until the rider's app asks again (it asks once per stop).
+  if (notYet && notYet === request.arrival_asked_at) {
+    return (
+      <Txt variant="muted" style={styles.small}>
+        {t('rq.arrivedLater')}
+      </Txt>
+    );
+  }
+
+  async function yes() {
+    setBusy(true);
+    setFailed(false);
+    try {
+      await confirmArrival(request.id, true);
+      reload();
+    } catch {
+      setFailed(true);
+    }
+    setBusy(false);
+  }
+
+  return (
+    <Panel>
+      <Txt style={styles.big}>{t('rq.arrivedQ')}</Txt>
+      <Txt variant="muted" style={[styles.small, { textAlign: 'center' }]}>
+        {request.arrival_asked_at ? t('rq.arrivedStopped') : t('rq.arrivedWhen')}
+      </Txt>
+      {failed ? <Notice icon="attention" tone="danger" title={t('rq.errFailed')} /> : null}
+      <AdminButton title={t('rq.arrivedYes')} kind="accent" icon="check" onPress={yes} loading={busy} />
+      {request.arrival_asked_at ? <LinkButton title={t('rq.arrivedNotYet')} onPress={() => setNotYet(request.arrival_asked_at)} /> : null}
+    </Panel>
+  );
+}
+
+/** Delivered: "Did it arrive?" Yes / No. No flags the request for the Jareeye team. */
+function DidItArrive({ request, reload }: { request: MotoRequestDetail; reload: () => void }) {
+  const { t } = useI18n();
+  const [busy, setBusy] = useState<'yes' | 'no' | null>(null);
+  const [failed, setFailed] = useState(false);
+
+  async function answer(arrived: boolean) {
+    setBusy(arrived ? 'yes' : 'no');
+    setFailed(false);
+    try {
+      await confirmArrival(request.id, arrived);
+      reload();
+    } catch {
+      setFailed(true);
+    }
+    setBusy(null);
+  }
+
+  return (
+    <Panel>
+      <Txt style={styles.big}>{t('rq.arrivedQ')}</Txt>
+      <Txt variant="muted" style={[styles.small, { textAlign: 'center' }]}>
+        {request.delivered_by === 'auto' ? t('rq.arrivedAutoBody') : t('rq.arrivedBody')}
+      </Txt>
+      {failed ? <Notice icon="attention" tone="danger" title={t('rq.errFailed')} /> : null}
+      <View style={styles.answerRow}>
+        <AdminButton title={t('rq.answerNo')} kind="danger" onPress={() => answer(false)} loading={busy === 'no'} disabled={busy != null} style={{ flex: 1 }} />
+        <AdminButton title={t('rq.answerYes')} kind="accent" icon="check" onPress={() => answer(true)} loading={busy === 'yes'} disabled={busy != null} style={{ flex: 1.4 }} />
+      </View>
     </Panel>
   );
 }
@@ -403,5 +503,6 @@ const styles = StyleSheet.create({
   dot: { width: 10, height: 10, borderRadius: 5 },
   stopText: { flex: 1, fontSize: 14, lineHeight: 19 },
   stars: { flexDirection: 'row', justifyContent: 'center', gap: Spacing.three },
+  answerRow: { flexDirection: 'row', gap: Spacing.two },
   star: { fontSize: 34, lineHeight: 42, minWidth: 40, textAlign: 'center' },
 });
