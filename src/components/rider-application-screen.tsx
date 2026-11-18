@@ -1,3 +1,4 @@
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AdminButton, AdminIcon, AdminScreen, Badge, InfoLine, Notice, Panel, SectionTitle, TopBar } from '@/components/kit';
@@ -11,14 +12,26 @@ import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
 import { formatPhone } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
+import { fetchRequirePhoneCheck } from '@/lib/rider';
 
 /**
  * A rider who isn't approved yet: the application form (first time, or to resubmit after a rejection),
- * or the pending status with the steps left, including the phone check.
+ * or the pending status with the steps left. The phone-check step only shows while admins require it
+ * ("Require phone check for riders" in admin Settings, off by default).
  */
 export function RiderApplicationScreen() {
   const { t, locale } = useI18n();
   const { profile, application, signOut } = useAuth();
+  const [phoneCheck, setPhoneCheck] = useState<boolean>();
+  useEffect(() => {
+    let active = true;
+    fetchRequirePhoneCheck().then((on) => {
+      if (active) setPhoneCheck(on);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
   if (!profile) return null;
 
   const footer = (
@@ -48,25 +61,29 @@ export function RiderApplicationScreen() {
     );
   }
 
-  // Pending: sent, phone check, then the admin's decision.
+  // Pending: sent, the phone check (only while required), then the admin's decision.
   const verified = !!application.phone_verified_at && application.phone_verified_number === profile.phone;
+  const showPhoneStep = phoneCheck === true;
+  const readyForApproval = verified || phoneCheck === false;
   const sent = new Date(application.created_at).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
   return (
     <AdminScreen edges={['top', 'bottom']} header={<TopBar title={t('rx.applicationTitle')} showProfile={false} />}>
       <Panel>
         <Badge tone="accent" label={t('rx.underReview')} />
         <Txt variant="muted" style={styles.intro}>
-          {t('rx.pendingIntro')}
+          {t(phoneCheck === false ? 'rx.pendingIntroNoCheck' : 'rx.pendingIntro')}
         </Txt>
       </Panel>
 
       <SectionTitle title={t('rx.steps')} />
       <Panel>
         <Step done title={t('rx.stepSent')} body={t('rx.stepSentBody', { date: sent })} />
-        <Step done={verified} current={!verified} title={t('rider.verifyTitle')} body={verified ? t('rider.verifyDone') : t('rx.stepPhoneBody', { phone: formatPhone(profile.phone) })}>
-          {verified ? null : <PhoneCheck />}
-        </Step>
-        <Step current={verified} title={t('rx.stepApproval')} body={t(verified ? 'rx.stepApprovalReady' : 'rx.stepApprovalWait')} last />
+        {showPhoneStep ? (
+          <Step done={verified} current={!verified} title={t('rider.verifyTitle')} body={verified ? t('rider.verifyDone') : t('rx.stepPhoneBody', { phone: formatPhone(profile.phone) })}>
+            {verified ? null : <PhoneCheck />}
+          </Step>
+        ) : null}
+        <Step current={readyForApproval} title={t('rx.stepApproval')} body={t(phoneCheck === false && !verified ? 'rx.stepApprovalNoCheck' : readyForApproval ? 'rx.stepApprovalReady' : 'rx.stepApprovalWait')} last />
       </Panel>
 
       <SectionTitle title={t('adm.details')} />

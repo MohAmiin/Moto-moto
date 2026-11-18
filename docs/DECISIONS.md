@@ -3,6 +3,24 @@
 Why things are the way they are. Newest first. Each entry: the decision, the reason, and what was
 rejected.
 
+## 2026-11-18 — Rider approval
+
+**Phone check is optional, off by default.** Riders sign up with their details and phone number and wait
+for admin approval; the call-and-code check slowed sign-up down and needs staff to call every rider.
+Admins can switch it back on ("Require phone check for riders"); then approval needs the confirmed call,
+as before. It will be replaced by an SMS one-time code (backlog). Admin approval stays in both cases.
+
+**Bulk approval approves each rider on its own.** One database call, but every rider is approved
+separately, so one failure doesn't stop the rest, and each approval is logged as its own entry — the
+same as approving one by one. At most 50 at a time. Confirmation is shown in the page (not a browser
+popup) with names and JRY codes.
+
+**Admin log is append-only**, like the request audit: written by the database, admins read it, nobody
+edits or deletes it. Changes made outside the app (SQL editor) are logged as "system".
+
+**Past requests by role.** An account that changed role (e.g. customer → rider) would otherwise see its
+old requests among its jobs. The list follows the current role; nothing is deleted.
+
 ## 2026-11-18 — Request a moto, round 2
 
 **Drop-off is optional.** The app's main job is to connect customer and rider; they agree details on

@@ -29,8 +29,11 @@ customer and the rider agree the details on a phone call. Pilot: Android, Englis
 
 ## Riders
 
-- **Application** with photo, plate, area and optional ID; staff confirm the rider's phone by calling
-  them, then approve.
+- **Application** with name, phone number, photo, plate, area and optional ID, then **admin approval**:
+  no requests until an admin taps Approve.
+  - **Phone check** ("Require phone check for riders", admin setting, **off by default**): when on, the
+    rider shows a one-time code and staff confirm it by calling them before approving. When off, there is
+    no code step. (To be replaced by an SMS one-time code; see BACKLOG.)
 - **Online / Offline / On a delivery.** While online the app shares the rider's position about every
   30 seconds (only while the app is open).
 - **Incoming requests** over any screen: distance to pickup, trip length (or "no drop-off"), note,
@@ -55,15 +58,21 @@ customer and the rider agree the details on a phone call. Pilot: Android, Englis
 
 ## Admins
 
-- **Overview, Riders, Customers, Settings** tabs; rider approval with phone check; PIN reset requests;
-  live map of online riders.
+- **Overview, Riders, Customers, Settings** tabs; rider approval (with the phone check when it is on);
+  PIN reset requests; live map of online riders.
+- **Bulk approval** in Riders > Pending: tick riders (or Select all), **Approve selected (N)**, confirm in
+  the page (names and JRY codes), then a result ("Approved 5 riders", and any that failed with the
+  reason). While the phone check is on, only riders with a confirmed number can be ticked.
+- **Admin log:** every approval and rejection (one entry per rider, bulk or single) and every change to
+  the phone-check setting, with the admin and the time. Append-only; shown as "Admin history" on each
+  rider's page.
 - **Requests:** every request with status, times and figures; **Needs review** filter for "did not arrive".
 - **Request page:** people, trip, the customer's answer, and the full **audit timeline** (who did each
   step — customer, rider, app GPS, admin or system — when, and where the rider was).
 - **Mark resolved**, **Keep evidence / Release evidence**, **Create audit letter (PDF)**: request number,
   people, pickup/drop-off, timeline, distance, the customer's answer, calls from the app, and a route
   drawing when GPS points still exist.
-- **Settings:** request waves (radii, riders per wave, timings), smart pickup/delivery timings, how long
+- **Settings:** require phone check for riders, request waves (radii, riders per wave, timings), smart pickup/delivery timings, how long
   job GPS points are kept, membership.
 
 ## Data kept (summary)

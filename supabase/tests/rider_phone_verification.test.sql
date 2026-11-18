@@ -1,4 +1,7 @@
--- Approval needs an admin-confirmed call to the rider's number (20261008000000_rider_phone_verification.sql).
+-- Approval needs an admin-confirmed call to the rider's number (20261008000000_rider_phone_verification.sql)
+-- while "Require phone check for riders" is ON (20261016000000_rider_approval.sql; OFF by default, see
+-- rider_approval.test.sql). These tests switch it on.
+update public.rider_settings set require_phone_check = true;
 
 do $$
 declare rider uuid; admin_id uuid; other_admin uuid; c record; v record; a rider_applications;

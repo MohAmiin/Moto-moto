@@ -12,15 +12,30 @@ import { RiderAvatar } from '@/components/rider-avatar';
 import { Txt } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { fetchApplication, fetchOnlineRiders, onlineLabel, phoneConfirmed, useAdminRefresh, usePullToRefresh, type Application, type CodeResult, type OnlineRider } from '@/lib/admin';
+import {
+  fetchApplication,
+  fetchOnlineRiders,
+  fetchRiderHistory,
+  onlineLabel,
+  phoneConfirmed,
+  useAdminRefresh,
+  usePullToRefresh,
+  type Application,
+  type CodeResult,
+  type OnlineRider,
+  type RiderHistoryEvent,
+} from '@/lib/admin';
 import { formatPhone } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
-import { ratingLabel, riderCode } from '@/lib/rider';
+import { fetchRequirePhoneCheck, ratingLabel, riderCode } from '@/lib/rider';
 import { errorKey, supabase } from '@/lib/supabase';
 
 type Stats = { taps: number; ratings: number; average: number | null };
 
-/** One rider: details, ID photo, Call taps and rating, and the phone check and approval for pending riders. */
+/**
+ * One rider: details, ID photo, Call taps and rating, approval for pending riders (with the phone check
+ * only while "Require phone check for riders" is on), and what admins did about this rider.
+ */
 export default function RiderDetail() {
   const theme = useTheme();
   const { t, locale } = useI18n();
@@ -33,17 +48,24 @@ export default function RiderDetail() {
   const [refreshing, setRefreshing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
+  const [phoneCheck, setPhoneCheck] = useState(true);
+  const [history, setHistory] = useState<RiderHistoryEvent[]>();
 
   const load = useCallback(async () => {
     if (!id) return;
     setRefreshing(true);
     try {
-      const [a, online, taps, ratings] = await Promise.all([
+      const [a, online, taps, ratings, required, events] = await Promise.all([
         fetchApplication(id),
         fetchOnlineRiders(),
         supabase.from('calls').select('id', { count: 'exact', head: true }).eq('rider_id', id),
         supabase.from('rider_ratings').select('stars').eq('rider_id', id),
+        fetchRequirePhoneCheck(),
+        // The history is an extra: the page works without it.
+        fetchRiderHistory(id).catch(() => undefined),
       ]);
+      setPhoneCheck(required);
+      setHistory(events);
       if (taps.error || ratings.error) throw taps.error ?? ratings.error;
       const stars = ((ratings.data as { stars: number }[]) ?? []).map((r) => r.stars);
       setStats({ taps: taps.count ?? 0, ratings: stars.length, average: stars.length ? stars.reduce((s, x) => s + x, 0) / stars.length : null });
@@ -90,6 +112,8 @@ export default function RiderDetail() {
 
   const name = app?.profile?.full_name ?? '—';
   const confirmed = app ? phoneConfirmed(app) : false;
+  // Approve needs the confirmed call only while the switch is on.
+  const canApprove = confirmed || !phoneCheck;
   const date = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) : null);
 
   return (
@@ -135,11 +159,17 @@ export default function RiderDetail() {
             <>
               <SectionTitle title={t('adm.approval')} />
               <Panel>
-                <Badge
-                  label={confirmed ? t('admin.phoneVerified', { date: date(app.phone_verified_at) ?? '' }) : t('admin.phoneUnverified')}
-                  tone={confirmed ? 'success' : 'warning'}
-                />
-                {!confirmed && app.profile?.phone ? (
+                {confirmed || phoneCheck ? (
+                  <Badge
+                    label={confirmed ? t('admin.phoneVerified', { date: date(app.phone_verified_at) ?? '' }) : t('admin.phoneUnverified')}
+                    tone={confirmed ? 'success' : 'warning'}
+                  />
+                ) : (
+                  <Txt variant="muted" style={styles.small}>
+                    {t('rap.checkOff')}
+                  </Txt>
+                )}
+                {!confirmed && phoneCheck && app.profile?.phone ? (
                   <CodeEntry
                     hint={t('admin.verifyHint')}
                     phone={app.profile.phone}
@@ -157,9 +187,9 @@ export default function RiderDetail() {
                 ) : null}
                 <View style={styles.actions}>
                   <AdminButton title={t('admin.reject')} kind="danger" onPress={() => review(false)} disabled={busy} style={{ flex: 1 }} />
-                  <AdminButton title={t('admin.approve')} kind="accent" onPress={() => review(true)} loading={busy} disabled={!confirmed} style={{ flex: 1 }} />
+                  <AdminButton title={t('admin.approve')} kind="accent" onPress={() => review(true)} loading={busy} disabled={!canApprove} style={{ flex: 1 }} />
                 </View>
-                {!confirmed ? (
+                {!canApprove ? (
                   <Txt variant="muted" style={styles.small}>
                     {t('adm.approveNeedsPhone')}
                   </Txt>
@@ -199,6 +229,28 @@ export default function RiderDetail() {
               <SectionTitle title={t('admin.idPhoto')} />
               <Panel padded={false}>
                 <Image source={{ uri: idPhoto }} style={styles.idPhoto} contentFit="cover" accessibilityLabel={t('admin.idPhoto')} />
+              </Panel>
+            </>
+          ) : null}
+
+          {history && history.length > 0 ? (
+            <>
+              <SectionTitle title={t('rap.history')} />
+              <Panel>
+                {history.map((e, i) => (
+                  <InfoLine
+                    key={e.id}
+                    label={new Date(e.at).toLocaleString(locale, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+                    value={[
+                      t(e.event === 'rider_approved' ? 'rap.approved' : e.event === 'rider_rejected' ? 'rap.rejected' : 'rap.otherEvent'),
+                      e.actor_kind === 'admin' ? e.admin_name : t('rap.bySystem'),
+                      e.details?.via === 'bulk' ? t('rap.viaBulk') : null,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ')}
+                    last={i === history.length - 1}
+                  />
+                ))}
               </Panel>
             </>
           ) : null}

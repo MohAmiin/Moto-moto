@@ -146,3 +146,39 @@ export function usePullToRefresh(load: () => Promise<unknown>) {
   }, [load]);
   return { refreshing, onRefresh };
 }
+
+export async function saveRequirePhoneCheck(on: boolean) {
+  const { error } = await supabase.rpc('admin_set_rider_settings', { p_require_phone_check: on });
+  if (error) throw error;
+}
+
+export type BulkApproveResult = {
+  user_id: string;
+  ok: boolean;
+  /** Why not: not_found, not_pending, phone_not_confirmed, failed. */
+  reason: 'not_found' | 'not_pending' | 'phone_not_confirmed' | 'failed' | null;
+  rider_number: number | null;
+};
+
+/** Approves several pending riders, each on its own (logged one by one). At most 50. */
+export async function approveRiders(userIds: string[]) {
+  const { data, error } = await supabase.rpc('admin_approve_riders', { p_user_ids: userIds });
+  if (error) throw error;
+  return (data as BulkApproveResult[] | null) ?? [];
+}
+
+export type RiderHistoryEvent = {
+  id: number;
+  event: 'rider_approved' | 'rider_rejected' | 'setting_changed' | string;
+  actor_kind: 'admin' | 'system';
+  admin_name: string | null;
+  at: string;
+  details: { via?: string; phone_check_required?: boolean; rider_number?: number | null };
+};
+
+/** What admins did about one rider, newest first (admins only). */
+export async function fetchRiderHistory(userId: string) {
+  const { data, error } = await supabase.rpc('admin_rider_history', { p_user_id: userId });
+  if (error) throw error;
+  return (data as RiderHistoryEvent[] | null) ?? [];
+}

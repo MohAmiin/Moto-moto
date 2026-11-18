@@ -22,6 +22,13 @@ Ships as an over-the-air update to the staging channel (no new APK).
   (new Edge Function `audit-letter`).
 - Readable request numbers (REQ-000123).
 
+- Admin setting "Require phone check for riders" (off by default). Off: riders sign up with their details
+  and number, no code step, and admins can approve without the call. On: the call-and-code check as before.
+- Bulk approval in Riders > Pending (select, confirm in the page, result per rider).
+- Admin log (append-only): every rider approval/rejection, one entry per rider, and setting changes;
+  "Admin history" on each rider's page.
+- Past requests by role: riders see only their jobs, customers only their requests.
+
 ### Changed
 - Riders share their position every 15 s during a job (30 s otherwise).
 - Requests are kept when an account is deleted (name and number removed unless under review or kept).
@@ -29,7 +36,8 @@ Ships as an over-the-air update to the staging channel (no new APK).
 - Ratings are saved before the request is marked rated, so the audit shows the stars.
 
 ### Database
-- Migration `20261014000000_smart_jobs.sql` (staging only).
+- Migrations `20261014000000_smart_jobs.sql`, `20261015000000_history_by_role.sql`,
+  `20261016000000_rider_approval.sql` (staging only).
 
 ### Pending
 - **App display name "Jareeye Moto"**: held for the next APK build. It is part of the native app config,
@@ -38,6 +46,7 @@ Ships as an over-the-air update to the staging channel (no new APK).
 - **Privacy policy**: draft changes are in `docs/privacy-policy.html` (marked DRAFT). Published with the
   merge to main; set the effective date then.
 - **Somali wording** for the new screens is a draft to be checked.
+- **SMS one-time code** for riders' phone numbers: in the backlog.
 
 ## Request a moto (staging, November 2026)
 - Customers request a moto; the nearest free riders get it in waves; first to accept takes the job;

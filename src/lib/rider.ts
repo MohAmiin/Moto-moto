@@ -37,3 +37,13 @@ export async function uploadRiderPhoto(userId: string, asset: ImagePickerAsset, 
   if (oldPath && oldPath !== path) await supabase.storage.from(PHOTO_BUCKET).remove([oldPath]);
   return path;
 }
+
+/**
+ * Whether approval needs the phone-check call ("Require phone check for riders", admin Settings).
+ * Undefined while loading. If it can't be read, the check is assumed on, so nothing is skipped by mistake.
+ */
+export async function fetchRequirePhoneCheck() {
+  const { data, error } = await supabase.from('rider_settings').select('require_phone_check').maybeSingle<{ require_phone_check: boolean }>();
+  if (error) return true;
+  return data?.require_phone_check ?? false;
+}
