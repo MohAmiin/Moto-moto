@@ -28,6 +28,8 @@ Ships as an over-the-air update to the staging channel (no new APK).
 - Admin log (append-only): every rider approval/rejection, one entry per rider, and setting changes;
   "Admin history" on each rider's page.
 - Past requests by role: riders see only their jobs, customers only their requests.
+- Admin **Live** tab: live counts, rider statuses with last seen and a small map, recently active
+  customers with open requests. Refreshes every 15 s. Admin only; no new tracking.
 
 ### Changed
 - Riders share their position every 15 s during a job (30 s otherwise).
@@ -37,7 +39,7 @@ Ships as an over-the-air update to the staging channel (no new APK).
 
 ### Database
 - Migrations `20261014000000_smart_jobs.sql`, `20261015000000_history_by_role.sql`,
-  `20261016000000_rider_approval.sql` (staging only).
+  `20261016000000_rider_approval.sql`, `20261017000000_admin_live.sql` (staging only).
 
 ### Pending
 - **App display name "Jareeye Moto"**: held for the next APK build. It is part of the native app config,

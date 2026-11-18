@@ -72,3 +72,13 @@ export function formatPhone(phone: string | null | undefined) {
   const local = normalizeLocalPhone(phone);
   return `${LTR}+252 ${local.replace(/(\d{2})(\d{3})(\d+)/, '$1 $2 $3')}${PDI}`;
 }
+
+/** "just now", "2 min ago", "3 h ago", "4 days ago"; null for no time. */
+export function timeAgo(iso: string | null | undefined, t: (key: TKey, vars?: Record<string, string | number>) => string, now = Date.now()) {
+  if (!iso) return null;
+  const s = Math.max(0, (now - new Date(iso).getTime()) / 1000);
+  if (s < 60) return t('live.justNow');
+  if (s < 3600) return t('live.minAgo', { n: Math.floor(s / 60) });
+  if (s < 86_400) return t('live.hAgo', { n: Math.floor(s / 3600) });
+  return t('live.dAgo', { n: Math.floor(s / 86_400) });
+}

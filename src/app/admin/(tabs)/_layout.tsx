@@ -23,6 +23,10 @@ export default function AdminTabs() {
         options={{ title: t('adm.overview'), tabBarIcon: ({ color }) => <AdminIcon name="overview" size={22} color={color as string} /> }}
       />
       <Tabs.Screen
+        name="live"
+        options={{ title: t('live.title'), tabBarIcon: ({ color }) => <AdminIcon name="locate" size={22} color={color as string} /> }}
+      />
+      <Tabs.Screen
         name="riders"
         options={{ title: t('adm.riders'), tabBarIcon: ({ color }) => <AdminIcon name="riders" size={22} color={color as string} /> }}
       />

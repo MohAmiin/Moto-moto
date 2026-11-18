@@ -18,9 +18,11 @@ create table auth.users (
   email_confirmed_at timestamptz default now(),
   raw_app_meta_data jsonb default '{}'::jsonb,
   created_at timestamptz default now(),
-  updated_at timestamptz default now()
+  updated_at timestamptz default now(),
+  last_sign_in_at timestamptz
 );
-create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid references auth.users (id) on delete cascade);
+create table auth.sessions (id uuid primary key default gen_random_uuid(), user_id uuid references auth.users (id) on delete cascade,
+  created_at timestamptz default now(), updated_at timestamptz default now());
 create table auth.refresh_tokens (id bigserial primary key, user_id uuid references auth.users (id) on delete cascade, revoked boolean default false);
 
 -- Tests act as a user with: select set_config('request.jwt.claim.sub', '<uuid>', false); set role authenticated;

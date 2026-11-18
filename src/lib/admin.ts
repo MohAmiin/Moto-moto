@@ -182,3 +182,30 @@ export async function fetchRiderHistory(userId: string) {
   if (error) throw error;
   return (data as RiderHistoryEvent[] | null) ?? [];
 }
+
+export type LiveRiderStatus = 'on_job' | 'online' | 'not_reporting' | 'offline';
+export type LiveData = {
+  at: string;
+  counts: { riders_online: number; riders_on_job: number; open_requests: number; customers_active_today: number };
+  riders: {
+    id: string;
+    name: string;
+    rider_number: number | null;
+    status: LiveRiderStatus;
+    last_seen_at: string | null;
+    job_request_id: string | null;
+    manual_busy: boolean;
+    /** Only while the rider's app is reporting (positions are not kept after going offline). */
+    lat: number | null;
+    lng: number | null;
+  }[];
+  /** The 100 most recently active customers. "Last active" is approximate (about an hour). */
+  customers: { id: string; name: string; phone: string | null; last_sign_in_at: string | null; last_active_at: string | null; open_request_id: string | null }[];
+};
+
+/** Everything the admin Live screen shows, in one admin-only call. */
+export async function fetchLive() {
+  const { data, error } = await supabase.rpc('admin_live');
+  if (error) throw error;
+  return data as LiveData;
+}

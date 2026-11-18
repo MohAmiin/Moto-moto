@@ -3,6 +3,18 @@
 Why things are the way they are. Newest first. Each entry: the decision, the reason, and what was
 rejected.
 
+## 2026-11-18 — Admin Live screen
+
+**No new tracking.** Live reads only what is already stored. Rider status uses the same 10-minute rule
+as customers' lists ("not reporting" = marked online but the app has been silent longer, usually closed);
+positions are shown only for riders reporting now, because positions are cleared when a rider goes
+offline. A customer's "last active" is the latest of sign-in, the app's sign-in refresh (about hourly
+while open), a request or a Call tap, so it is accurate to about an hour and labelled "about". A
+to-the-minute "app opened" signal would be new data and need a privacy line; not done.
+
+**15-second refresh, one call.** One admin-only database call returns everything; it runs every 15 s
+only while an admin has the screen open. Customers list is capped at the 100 most recent.
+
 ## 2026-11-18 — Rider approval
 
 **Phone check is optional, off by default.** Riders sign up with their details and phone number and wait

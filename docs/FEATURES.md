@@ -60,6 +60,10 @@ customer and the rider agree the details on a phone call. Pilot: Android, Englis
 
 - **Overview, Riders, Customers, Settings** tabs; rider approval (with the phone check when it is on);
   PIN reset requests; live map of online riders.
+- **Live** tab (refreshes every 15 s): counts (riders online, riders on a job, open requests, customers
+  active today); riders as on a job / online / not reporting (app closed) / offline with "last seen",
+  and a small map of riders reporting now; the 100 most recently active customers with last sign-in,
+  roughly when they were last active, and any open request. Reads only data already stored.
 - **Bulk approval** in Riders > Pending: tick riders (or Select all), **Approve selected (N)**, confirm in
   the page (names and JRY codes), then a result ("Approved 5 riders", and any that failed with the
   reason). While the phone check is on, only riders with a confirmed number can be ticked.
