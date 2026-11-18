@@ -15,6 +15,8 @@ export function riderPhotoUrl(path: string | null | undefined) {
   return path ? supabase.storage.from(PHOTO_BUCKET).getPublicUrl(path).data.publicUrl : null;
 }
 
+export { MIN_RATINGS, shownRating } from '@/lib/estimates';
+
 /** "4.8" for a rating; null before the first one. */
 export function ratingLabel(rating: number | string | null | undefined) {
   return rating == null ? null : Number(rating).toFixed(1);

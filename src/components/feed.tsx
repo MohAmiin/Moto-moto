@@ -14,6 +14,15 @@ export const Icons = {
   route: require('@/assets/icons/route.png'),
   phone: require('@/assets/icons/phone.png'),
   locate: require('@/assets/icons/locate.png'),
+  // Tabler icons (MIT, assets/icons/LICENSE-tabler.txt), added for the redesign.
+  history: require('@/assets/icons/history.png'),
+  chart: require('@/assets/icons/chart-bar.png'),
+  open: require('@/assets/icons/arrow-up-right.png'),
+  slide: require('@/assets/icons/chevrons-right.png'),
+  plus: require('@/assets/icons/plus.png'),
+  moped: require('@/assets/icons/moped.png'),
+  mapPin: require('@/assets/icons/map-pin.png'),
+  idBadge: require('@/assets/icons/id-badge-2.png'),
 } as const;
 
 /** A single-colour icon from assets/icons. */

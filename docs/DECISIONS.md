@@ -3,6 +3,38 @@
 Why things are the way they are. Newest first. Each entry: the decision, the reason, and what was
 rejected.
 
+## 2026-11-19 — Redesign: hybrid of the concept and our design system
+
+**The concept's layout, our colours.** Map-first customer Home, rider status circle with a menu, admin
+figure tiles and quick actions came from the design concept; colours stay orange #F26B1D, near-black and
+white, with green only for "online". Rejected from the concept: earnings and "est. revenue" (we don't
+record prices or payments, so the numbers would be invented), favourites (new feature: BACKLOG), the
+city photo header (weight) and the notification bell (no notifications list).
+
+**Request a moto stays the main button.** On the map-first Home it is the big orange button; calling a
+rider directly is the second option on each card (soft orange Call).
+
+**Completion rate is admin-only and spelled out.** Delivered ÷ accepted over finished jobs; a job
+cancelled after accepting counts as not delivered; jobs in progress aren't counted. Shown with the
+numbers ("92% (12 of 13)") so a percentage is never shown alone. Not on the rider's own screens, where it
+could read as a penalty.
+
+**"New" until 5 ratings.** One or two ratings say little; riders show "New" instead of stars until they
+have 5. Admins still see the real average.
+
+**ETA estimate.** Straight-line distance × 1.3 (roads aren't straight) at 25 km/h, rounded up, at least
+1 minute, always labelled as an estimate. No routing service.
+
+**Keyboard without a new library.** `KeyboardAvoidingView` with `padding` on both platforms (Android
+apps are edge-to-edge, so the window no longer resizes for the keyboard). react-native-keyboard-controller
+would need a new APK.
+
+**Logo C never directly on orange.** Its orange parts disappear; on the orange Welcome it sits on a white
+circle. Map pins are a simple moto icon (the full logo is too detailed at pin size).
+
+**Time online per day (admin, later) needs new data.** Only the current online state is stored. Plan: a
+small sessions table written by a database trigger; counts from when it is switched on.
+
 ## 2026-11-18 — Faster opening
 
 Measured (web build, Chrome "Slow 4G", app code cached like an installed app, admin account, median of

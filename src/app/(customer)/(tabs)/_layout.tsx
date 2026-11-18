@@ -23,6 +23,14 @@ export default function CustomerTabs() {
         options={{ title: t('tab.home'), tabBarIcon: ({ color }) => <AdminIcon name="home" size={22} color={color as string} /> }}
       />
       <Tabs.Screen
+        name="history"
+        options={{ title: t('hm.tilePast'), tabBarIcon: ({ color }) => <AdminIcon name="history" size={22} color={color as string} /> }}
+      />
+      <Tabs.Screen
+        name="stats"
+        options={{ title: t('st.title'), tabBarIcon: ({ color }) => <AdminIcon name="stats" size={22} color={color as string} /> }}
+      />
+      <Tabs.Screen
         name="account"
         options={{ title: t('tab.account'), tabBarIcon: ({ color }) => <AdminIcon name="account" size={22} color={color as string} /> }}
       />

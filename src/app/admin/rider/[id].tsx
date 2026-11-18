@@ -30,7 +30,8 @@ import { useI18n } from '@/lib/i18n';
 import { fetchRequirePhoneCheck, ratingLabel, riderCode } from '@/lib/rider';
 import { errorKey, supabase } from '@/lib/supabase';
 
-type Stats = { taps: number; ratings: number; average: number | null };
+/** `completion`: finished jobs this rider accepted, and how many were delivered (admin only). */
+type Stats = { taps: number; ratings: number; average: number | null; completion: { accepted: number; delivered: number } | null };
 
 /**
  * One rider: details, ID photo, Call taps and rating, approval for pending riders (with the phone check
@@ -64,11 +65,16 @@ export default function RiderDetail() {
         // The history is an extra: the page works without it.
         fetchRiderHistory(id).catch(() => undefined),
       ]);
+      // So is the completion rate.
+      const completion = await supabase.rpc('admin_rider_completion', { p_rider_id: id }).then(
+        (r) => (r.error ? null : (((r.data as { accepted: number; delivered: number }[] | null) ?? [])[0] ?? null)),
+        () => null,
+      );
       setPhoneCheck(required);
       setHistory(events);
       if (taps.error || ratings.error) throw taps.error ?? ratings.error;
       const stars = ((ratings.data as { stars: number }[]) ?? []).map((r) => r.stars);
-      setStats({ taps: taps.count ?? 0, ratings: stars.length, average: stars.length ? stars.reduce((s, x) => s + x, 0) / stars.length : null });
+      setStats({ taps: taps.count ?? 0, ratings: stars.length, average: stars.length ? stars.reduce((s, x) => s + x, 0) / stars.length : null, completion });
       setLive(online.find((r) => r.id === id) ?? null);
       setApp(a);
       // ID photos are private; a signed link lasts an hour.
@@ -206,8 +212,26 @@ export default function RiderDetail() {
                 <InfoLine
                   label={t('adm.rating')}
                   value={stats.average != null ? t('rating.value', { rating: ratingLabel(stats.average)!, count: stats.ratings }) : t('admin.noRating')}
+                />
+                {/* Delivered ÷ accepted, over finished jobs; admins only (not on the rider's own screens). */}
+                <InfoLine
+                  label={t('adm.completion')}
+                  value={
+                    !stats.completion
+                      ? '–'
+                      : stats.completion.accepted === 0
+                        ? t('adm.completionNone')
+                        : t('adm.completionValue', {
+                            pct: Math.round((stats.completion.delivered / stats.completion.accepted) * 100),
+                            delivered: stats.completion.delivered,
+                            accepted: stats.completion.accepted,
+                          })
+                  }
                   last
                 />
+                <Txt variant="muted" style={{ fontSize: 12, lineHeight: 16 }}>
+                  {t('adm.completionNote')}
+                </Txt>
               </Panel>
             </>
           ) : null}

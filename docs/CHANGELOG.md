@@ -3,6 +3,35 @@
 Newest first. "Staging" means tested on the staging backend only; nothing here is live until it is
 listed under a release.
 
+## Unreleased — Redesign (staging, November 2026)
+
+Over-the-air updates to the staging channel (no new APK). App icon and splash need the next APK (BACKLOG).
+
+### Published to staging
+- 18 Nov: Logo C in the app (full logo on Welcome and sign-in, mark in headers, light/dark versions), new
+  Welcome screen (once per phone), orange/near-black colours, chips that no longer stretch, light-mode
+  crash fix.
+- 18 Nov: Sign-in keyboard fix: 6 PIN boxes (auto-advance, backspace, paste, Show/Hide, signs in on the
+  6th digit; 4-digit PINs use the button), formatted phone field with Next, keyboard-avoiding screens,
+  Done/Search keys, the keyboard closes on scroll or a tap outside.
+
+### Built, not yet published
+- Customer Home, map first: greeting and district, map with rider pins, "Where do you need delivery?",
+  the big orange Request a moto, nearby riders (rating with count, "New" under 5 ratings, ~minutes,
+  distance, Call as the second option), the open request's tracker over the map.
+- Customer tabs: Home, Past, My stats, Account. Rider tabs: Home, Deliveries, Map, Account.
+- Rider Home: status pill, big status circle (green only when online), one big button, deliveries this
+  month / rating / call taps today, menu (My stats, My deliveries, Membership, Profile & documents).
+- My stats as its own page in the new design, with Past requests at the bottom.
+- Admin phone dashboard: riders online, delivered today, customers, pending; quick actions; riders
+  waiting for approval with approve (confirmed in the row) or review.
+- Admin rider page: completion rate (delivered ÷ accepted, finished jobs; admins only).
+- Average time to accept over 7 days on Customer Home (new read-only function).
+- ETA estimate: straight-line distance × 1.3 at 25 km/h, rounded up, at least 1 minute, always labelled
+  as an estimate.
+- Map pins: a simple orange/black moto (old blue logo pin removed); you are an orange dot.
+- New migration `20261019000000_dashboard_figures.sql` (not yet applied to staging).
+
 ## Unreleased — Request a moto, phone test round 2 (staging, November 2026)
 
 Ships as an over-the-air update to the staging channel (no new APK).

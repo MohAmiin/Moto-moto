@@ -2,7 +2,7 @@ import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
-import { AdminButton, AdminScreen, Badge, DetailBar, EmptyNote, Notice, Panel, type BadgeTone } from '@/components/kit';
+import { AdminButton, AdminScreen, Badge, DetailBar, EmptyNote, Notice, Panel, TopBar, type BadgeTone } from '@/components/kit';
 import { Txt } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -26,7 +26,8 @@ const STATUS: Record<RequestStatus, { key: TKey; tone: BadgeTone }> = {
  * Past requests for a customer (who rode for them; tap opens the request) or a rider (whose job it was,
  * the distance). Newest first, 30 at a time.
  */
-export function RequestHistory({ role }: { role: 'customer' | 'rider' }) {
+/** `inTab`: shown as a bottom tab (a plain title bar, no back button). */
+export function RequestHistory({ role, inTab = false }: { role: 'customer' | 'rider'; inTab?: boolean }) {
   const theme = useTheme();
   const { t, locale } = useI18n();
   const [rows, setRows] = useState<HistoryRow[]>();
@@ -69,7 +70,7 @@ export function RequestHistory({ role }: { role: 'customer' | 'rider' }) {
 
   return (
     <AdminScreen
-      header={<DetailBar title={t('hist.title')} />}
+      header={inTab ? <TopBar title={t('hist.title')} showProfile={false} /> : <DetailBar title={t('hist.title')} />}
       refreshControl={
         <RefreshControl
           refreshing={refreshing}

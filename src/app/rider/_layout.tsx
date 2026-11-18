@@ -41,6 +41,10 @@ export default function RiderLayout() {
           options={{ title: t('tab.home'), tabBarIcon: ({ color }) => <AdminIcon name="home" size={22} color={color as string} /> }}
         />
         <Tabs.Screen
+          name="history"
+          options={{ title: t('rx.deliveriesTab'), tabBarIcon: ({ color }) => <AdminIcon name="history" size={22} color={color as string} /> }}
+        />
+        <Tabs.Screen
           name="map"
           options={{ title: t('rx.mapTab'), tabBarIcon: ({ color }) => <AdminIcon name="map" size={22} color={color as string} /> }}
         />
@@ -48,8 +52,8 @@ export default function RiderLayout() {
           name="account"
           options={{ title: t('tab.account'), tabBarIcon: ({ color }) => <AdminIcon name="account" size={22} color={color as string} /> }}
         />
-        {/* Opened from Account, not a tab. */}
-        <Tabs.Screen name="history" options={{ href: null }} />
+        {/* Opened from Home and Account, not a tab. */}
+        <Tabs.Screen name="stats" options={{ href: null }} />
       </Tabs>
       {/* A request offered to this rider, and "Picked up? / Delivered?", show over any tab. */}
       <IncomingRequest />

@@ -1,19 +1,16 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
 
-import { AdminButton, AdminScreen, Notice, Panel, SectionTitle, TopBar } from '@/components/kit';
+import { Notice } from '@/components/kit';
 import { ActiveJob } from '@/components/rider/active-job';
-import { RiderAvatar } from '@/components/rider-avatar';
+import { RiderHomeView } from '@/components/rider-home';
 import { RiderMembershipCard } from '@/components/rider-membership-card';
-import { Txt } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
 import { formatPhone } from '@/lib/format';
 import { useI18n, type TKey } from '@/lib/i18n';
+import { fetchMyStats } from '@/lib/requests';
 import { needsPayment, useMyMembership } from '@/lib/membership';
-import { ratingLabel, riderCode } from '@/lib/rider';
+import { riderCode, shownRating } from '@/lib/rider';
 import { useAvailability } from '@/lib/rider-availability-context';
 import { useRiderRequests } from '@/lib/rider-requests-context';
 import { ACTIVE_CITY, inCity } from '@/lib/service-area';
@@ -54,7 +51,6 @@ const ERRORS: Record<'noLocation' | 'saveFailed' | 'endedElsewhere', TKey> = {
 };
 
 export default function RiderHome() {
-  const theme = useTheme();
   const { t, locale } = useI18n();
   const { profile, application } = useAuth();
   const { online, busy, busyUntil, pending, coords, locationFresh, connected, error, controller } = useAvailability();
@@ -63,6 +59,8 @@ export default function RiderHome() {
   const [calls, setCalls] = useState<CallRow[]>();
   const [rating, setRating] = useState<string | null | undefined>();
   const [statsFailed, setStatsFailed] = useState(false);
+  // Deliveries this month (my_stats), for the figures row.
+  const [delivered, setDelivered] = useState<number | null>();
   const now = useNow(30_000);
   // While paid membership is on, an expired or unpaid rider can't go online (the database refuses it too).
   const { membership, reload: reloadMembership } = useMyMembership();
@@ -71,15 +69,21 @@ export default function RiderHome() {
   const riderId = profile!.id;
 
   // Call taps on this rider (riders can read their own) for the week and today; the rating is one current
-  // rating per customer, from my_rating().
+  // rating per customer, from my_rating(); deliveries this month from my_stats().
   const loadStats = useCallback(async () => {
     const since = new Date(Date.now() - 8 * 86_400_000).toISOString();
-    const [taps, mine] = await Promise.all([
+    const [taps, mine, month] = await Promise.all([
       supabase.from('calls').select('created_at').eq('rider_id', riderId).gte('created_at', since),
       supabase.rpc('my_rating'),
+      fetchMyStats('month').catch(() => null),
     ]);
+    setDelivered((prev) => (month?.role === 'rider' ? month.delivered : prev === undefined ? null : prev));
     if (!taps.error) setCalls((taps.data as CallRow[] | null) ?? []);
-    if (!mine.error) setRating(ratingLabel((mine.data as { rating: number | null }[] | null)?.[0]?.rating));
+    if (!mine.error) {
+      // "New" until the rider has enough ratings (lib/estimates.ts).
+      const row = (mine.data as { rating: number | null; rating_count: number }[] | null)?.[0];
+      setRating(shownRating(row?.rating, row?.rating_count));
+    }
     setStatsFailed(!!(taps.error || mine.error));
   }, [riderId]);
 
@@ -97,70 +101,16 @@ export default function RiderHome() {
   const minutesLeft = busy && busyUntil ? Math.max(1, Math.ceil((new Date(busyUntil).getTime() - now) / 60_000)) : 0;
   const untilTime = busyUntil ? new Date(busyUntil).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) : '';
   const look = {
-    offline: { dot: theme.textSecondary, bg: theme.surfaceMuted, fg: theme.text, title: t('rider.offlineTitle'), body: t('rx.offlineBody') },
-    available: { dot: theme.success, bg: theme.successSoft, fg: theme.success, title: t('rx.available'), body: t('rx.availableBody', { phone: formatPhone(profile!.phone) }) },
-    busy: { dot: theme.primaryText, bg: theme.primarySoft, fg: theme.primaryText, title: t('rx.busyLeft', { n: minutesLeft }), body: t('rx.busyBody', { time: untilTime }) },
-    job: { dot: theme.primaryText, bg: theme.primarySoft, fg: theme.primaryText, title: t('rq.onJob'), body: t('rq.onJobBody') },
+    offline: { title: t('rider.offlineTitle'), body: t('rx.offlineBody') },
+    available: { title: t('rx.available'), body: t('rx.availableBody', { phone: formatPhone(profile!.phone) }) },
+    busy: { title: t('rx.busyLeft', { n: minutesLeft }), body: t('rx.busyBody', { time: untilTime }) },
+    job: { title: t('rq.onJob'), body: t('rq.onJobBody') },
   }[state];
   const saving = pending === 'online' ? t('rider.goingOnline') : pending ? t('common.saving') : null;
   const code = riderCode(application?.rider_number);
 
-  return (
-    <AdminScreen
-      header={
-        <TopBar
-          title={profile!.full_name}
-          subtitle={[code, application?.plate].filter(Boolean).join(' · ')}
-          leading={<RiderAvatar name={profile!.full_name} photoPath={profile!.photo_path} size={38} round />}
-          showProfile={false}
-        />
-      }>
-      {jobId ? <ActiveJob /> : null}
-
-      {/* Availability first: it's what riders check on the road. */}
-      <Panel>
-        <View style={[styles.status, { backgroundColor: look.bg }]} accessibilityLiveRegion="polite">
-          <View style={[styles.dot, { backgroundColor: look.dot }]} />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Txt style={[styles.statusTitle, { color: look.fg }]}>{look.title}</Txt>
-            <Txt variant="muted" style={styles.small}>
-              {look.body}
-            </Txt>
-          </View>
-        </View>
-
-        {state === 'offline' ? (
-          <AdminButton
-            title={t('rx.goOnline')}
-            icon="power"
-            // Afterwards re-check the membership: if the database refused, the screen explains why.
-            onPress={() => controller.goOnline().then(reloadMembership)}
-            loading={pending === 'online'}
-            disabled={pending != null || blocked}
-          />
-        ) : state === 'job' ? null : state === 'available' ? (
-          <>
-            <AdminButton title={t('rider.goBusy')} icon="delivery" onPress={() => controller.setBusy(true)} loading={pending === 'busy'} disabled={pending != null} />
-            <AdminButton title={t('rx.goOffline')} kind="outline" onPress={() => controller.goOffline()} loading={pending === 'offline'} disabled={pending != null} />
-          </>
-        ) : (
-          <>
-            <AdminButton title={t('rider.goFree')} onPress={() => controller.setBusy(false)} loading={pending === 'free'} disabled={pending != null} />
-            <AdminButton title={t('rx.goOffline')} kind="outline" onPress={() => controller.goOffline()} loading={pending === 'offline'} disabled={pending != null} />
-          </>
-        )}
-        {membership?.status === 'active' ? (
-          <Txt variant="muted" style={styles.small}>
-            {t('mem.activeLine', { n: membership.days_left ?? 0 })}
-          </Txt>
-        ) : null}
-        {saving ? (
-          <Txt variant="muted" style={styles.small} accessibilityLiveRegion="polite">
-            {saving}
-          </Txt>
-        ) : null}
-      </Panel>
-
+  const notices = (
+    <>
       <RiderMembershipCard membership={membership} compact />
       {error && !(blocked && error === 'saveFailed') ? <Notice icon="attention" tone="danger" title={t(ERRORS[error])} /> : null}
       {online && connected === false ? <Notice icon="offline" title={t('rider.connectionLost')} body={t('rx.connectionBody')} /> : null}
@@ -172,41 +122,43 @@ export default function RiderHome() {
       {!profile!.photo_path ? (
         <Notice icon="camera" tone="info" title={t('rider.addPhotoTitle')} body={t('rider.addPhotoBody')} action={{ label: t('rider.addPhoto'), onPress: () => router.navigate('/rider/account') }} />
       ) : null}
-
-      <SectionTitle title={t('rx.callTaps')} />
-      <Panel>
-        <View style={styles.stats}>
-          <Stat label={t('rx.today')} value={stats ? String(stats.today) : statsFailed ? '–' : '…'} />
-          <Stat label={t('rx.thisWeek')} value={stats ? String(stats.week) : statsFailed ? '–' : '…'} />
-          <Stat label={t('rider.statRating')} value={rating === undefined ? (statsFailed ? '–' : '…') : rating ? `★ ${rating}` : t('rating.new')} />
-        </View>
-        <Txt variant="muted" style={styles.small}>
-          {t('rx.tapsNote')}
-        </Txt>
-      </Panel>
-    </AdminScreen>
+    </>
   );
-}
 
-function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <View style={styles.stat} accessible accessibilityLabel={`${label}: ${value}`}>
-      <Txt style={styles.statValue} numberOfLines={1} adjustsFontSizeToFit>
-        {value}
-      </Txt>
-      <Txt variant="muted" style={styles.small} numberOfLines={2}>
-        {label}
-      </Txt>
-    </View>
+    <RiderHomeView
+      name={profile!.full_name}
+      photoPath={profile!.photo_path}
+      code={code}
+      plate={application?.plate ?? null}
+      state={state}
+      title={look.title}
+      body={look.body}
+      pending={pending}
+      blocked={blocked}
+      footnote={saving ?? (membership?.status === 'active' ? t('mem.activeLine', { n: membership.days_left ?? 0 }) : null)}
+      deliveries={delivered}
+      callsToday={stats ? stats.today : statsFailed ? null : undefined}
+      rating={rating === undefined ? (statsFailed ? null : undefined) : (rating ?? t('rating.new'))}
+      membership={
+        !membership || membership.status === 'free'
+          ? null
+          : membership.status === 'active'
+            ? { label: t('rx.memActive'), tone: 'success' }
+            : membership.status === 'expiring'
+              ? { label: t('rx.memExpiring'), tone: 'warning' }
+              : { label: t('rx.memDue'), tone: 'warning' }
+      }
+      job={jobId ? <ActiveJob /> : null}
+      notices={notices}
+      // Afterwards re-check the membership: if the database refused, the screen explains why.
+      onGoOnline={() => controller.goOnline().then(reloadMembership)}
+      onGoOffline={() => controller.goOffline()}
+      onBusy={() => controller.setBusy(true)}
+      onFree={() => controller.setBusy(false)}
+      onDeliveries={() => router.navigate('/rider/history')}
+      onStats={() => router.push('/rider/stats')}
+      onAccount={() => router.navigate('/rider/account')}
+    />
   );
 }
-
-const styles = StyleSheet.create({
-  status: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 4, borderRadius: 12, padding: Spacing.three - 2 },
-  dot: { width: 12, height: 12, borderRadius: 6 },
-  statusTitle: { fontSize: 18, lineHeight: 24, fontWeight: '500' },
-  small: { fontSize: 13, lineHeight: 18 },
-  stats: { flexDirection: 'row', gap: Spacing.two },
-  stat: { flex: 1, gap: 2 },
-  statValue: { fontSize: 22, lineHeight: 28, fontWeight: '500', fontVariant: ['tabular-nums'] },
-});

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { RefreshControl, StyleSheet, View } from 'react-native';
+import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
 
 import {
   AdminIcon,
@@ -15,12 +15,15 @@ import {
   type Metric,
 } from '@/components/kit';
 import { ConnectionBanner } from '@/components/connection-banner';
+import { Tile } from '@/components/design';
+import { RiderAvatar } from '@/components/rider-avatar';
 import { LiveMap, type LiveMapData } from '@/components/live-map';
 import { riderPoints } from '@/components/live-map/points';
 import { Txt } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import {
+  approveRiders,
   fetchApplications,
   fetchOnlineRiders,
   fetchPinResets,
@@ -34,6 +37,7 @@ import {
 } from '@/lib/admin';
 import { formatPhone } from '@/lib/format';
 import { fetchMembershipSettings, fetchMemberships, needsPayment } from '@/lib/membership';
+import { fetchRequestStats } from '@/lib/requests';
 import { useI18n, type TKey } from '@/lib/i18n';
 import { markStartup } from '@/lib/startup-timing';
 import { supabase } from '@/lib/supabase';
@@ -119,6 +123,7 @@ export default function Overview() {
   const [resets, setResets] = useState<PinReset[] | null>();
   const [customers, setCustomers] = useState<Metric>();
   const [callsToday, setCallsToday] = useState<Metric>();
+  const [deliveredToday, setDeliveredToday] = useState<Metric>();
   const [activity, setActivity] = useState<Activity[] | null>();
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -136,6 +141,10 @@ export default function Overview() {
       fetchRecentCalls(),
       fetchNewCustomers(),
     ]);
+    // Deliveries today come from the request figures; a failure leaves the rest alone.
+    fetchRequestStats(new Date(startOfToday()))
+      .then((x) => setDeliveredToday(x?.delivered ?? 0))
+      .catch(() => setDeliveredToday((prev) => (prev === undefined ? null : prev)));
     // Memberships are an extra: a failure here leaves the rest of the overview alone.
     Promise.all([fetchMembershipSettings(), fetchMemberships()])
       .then(([settings, all]) =>
@@ -163,6 +172,8 @@ export default function Overview() {
   useAdminRefresh(load, 'admin-overview');
   const pull = usePullToRefresh(load);
 
+  // Riders reporting online (available or busy).
+  const onlineCount: Metric = online === undefined ? undefined : online === null ? null : online.length;
   // "Available" is what customers get; busy and membership-hidden riders are reporting online but not available.
   const available: Metric = online === undefined ? undefined : online === null ? null : online.filter((x) => x.available).length;
   const busy: Metric = online === undefined ? undefined : online === null ? null : online.filter((x) => x.is_busy).length;
@@ -182,23 +193,48 @@ export default function Overview() {
 
   return (
     <AdminScreen
-      header={<TopBar title={t('adm.overview')} />}
+      header={<TopBar title={t('adm.dashboard')} subtitle="Jareeye Moto Delivery" />}
       refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={theme.textSecondary} />}>
       {failed ? <ConnectionBanner message={t('admin.loadFailed')} onRetry={load} retrying={refreshing} /> : null}
 
       <View style={styles.grid}>
-        <StatCard icon="riders" label={t('adm.statAvailable')} value={available} tone="success" onPress={() => router.navigate({ pathname: '/admin/riders', params: { filter: 'online' } })} />
-        <StatCard icon="clock" label={t('adm.statBusy')} value={busy} tone="primary" onPress={() => router.push('/admin/map')} />
-        <StatCard icon="document" label={t('adm.statPending')} value={pending} tone={pending ? 'accent' : 'neutral'} onPress={() => router.navigate({ pathname: '/admin/riders', params: { filter: 'pending' } })} />
+        <StatCard icon="riders" label={t('adm.statOnline')} value={onlineCount} tone="success" onPress={() => router.navigate({ pathname: '/admin/riders', params: { filter: 'online' } })} />
+        <StatCard icon="delivery" label={t('adm.statDeliveredToday')} value={deliveredToday} tone="primary" onPress={() => router.push('/admin/requests')} />
         <StatCard icon="customers" label={t('adm.statCustomers')} value={customers} tone="neutral" onPress={() => router.navigate('/admin/customers')} />
+        <StatCard icon="document" label={t('adm.statPending')} value={pending} tone={pending ? 'accent' : 'neutral'} onPress={() => router.navigate({ pathname: '/admin/riders', params: { filter: 'pending' } })} />
       </View>
       <View style={[styles.secondary, { borderColor: theme.hairline, backgroundColor: theme.surface }]}>
         <AdminIcon name="phone" size={16} color={theme.textSecondary} />
-        <Txt variant="muted" style={styles.secondaryLabel}>
+        <Txt variant="muted" style={styles.secondaryLabel} numberOfLines={1}>
+          {t('adm.secondaryLine', { busy: busy == null ? '–' : busy, available: available == null ? '–' : available })}
+        </Txt>
+        <Txt variant="muted" style={styles.secondaryLabel2}>
           {t('adm.callsToday')}
         </Txt>
         <Txt style={styles.secondaryValue}>{callsToday === undefined ? '…' : callsToday === null ? t('adm.failedShort') : callsToday}</Txt>
       </View>
+
+      <SectionTitle title={t('adm.quick')} />
+      <View style={styles.tiles}>
+        <Tile dark icon="check" label={t('adm.qApprove')} onPress={() => router.navigate({ pathname: '/admin/riders', params: { filter: 'pending' } })} />
+        <Tile icon="riders" label={t('adm.qRiders')} onPress={() => router.navigate('/admin/riders')} />
+        <Tile icon="delivery" label={t('adm.qRequests')} onPress={() => router.push('/admin/requests')} />
+        <Tile icon="settings" label={t('adm.qSettings')} onPress={() => router.navigate('/admin/settings')} />
+      </View>
+
+      {pendingApps.length > 0 ? (
+        <>
+          <SectionTitle
+            title={t('adm.waiting', { n: pendingApps.length })}
+            action={{ label: t('hm.seeAllShort'), onPress: () => router.navigate({ pathname: '/admin/riders', params: { filter: 'pending' } }) }}
+          />
+          <Panel padded={false}>
+            {pendingApps.slice(0, 3).map((a, i, list) => (
+              <PendingRider key={a.user_id} app={a} last={i === list.length - 1} onDone={load} />
+            ))}
+          </Panel>
+        </>
+      ) : null}
 
       <SectionTitle title={t('adm.attention')} />
       <Panel padded={false}>
@@ -206,18 +242,12 @@ export default function Overview() {
           <View style={styles.padded}>
             <EmptyNote icon="clock" title={t('common.loading')} />
           </View>
-        ) : pending === 0 && resetCount === 0 && renewCount === 0 ? (
+        ) : resetCount === 0 && renewCount === 0 ? (
           <View style={styles.padded}>
             <EmptyNote icon="check" title={t('adm.allClear')} body={t('adm.allClearBody')} />
           </View>
         ) : (
           <>
-            <ListRow
-              leading={<CountDot value={pending} />}
-              title={t('adm.pendingApprovals')}
-              subtitle={pending === null ? t('adm.failedShort') : pending ? names(pendingApps.map((x) => x.profile?.full_name)) : t('adm.noneWaiting')}
-              onPress={() => router.navigate({ pathname: '/admin/riders', params: { filter: 'pending' } })}
-            />
             <ListRow
               leading={<CountDot value={resetCount} />}
               title={t('adm.pinResets')}
@@ -309,6 +339,73 @@ export default function Overview() {
   );
 }
 
+/**
+ * A rider waiting for approval: ✓ asks "Approve?" in the row, then approves (logged like any approval);
+ * ✗ opens the rider's page, where rejecting is reviewed as before.
+ */
+function PendingRider({ app, last, onDone }: { app: Application; last: boolean; onDone: () => void }) {
+  const theme = useTheme();
+  const { t } = useI18n();
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const name = app.profile?.full_name ?? '—';
+  const open = () => router.push({ pathname: '/admin/rider/[id]', params: { id: app.user_id } });
+
+  async function approve() {
+    setBusy(true);
+    try {
+      const [r] = await approveRiders([app.user_id]);
+      if (r?.ok) onDone();
+      else setMessage(t(r?.reason === 'phone_not_confirmed' ? 'rap.reasonPhone' : r?.reason === 'not_pending' ? 'rap.reasonNotPending' : 'rap.reasonFailed'));
+    } catch {
+      setMessage(t('rap.reasonFailed'));
+    } finally {
+      setBusy(false);
+      setConfirm(false);
+    }
+  }
+
+  return (
+    <ListRow
+      leading={<RiderAvatar name={name} photoPath={app.profile?.photo_path ?? null} size={40} round />}
+      title={name}
+      subtitle={message ?? [app.plate, app.district, t(app.reviewed_at ? 'adm.resubmitted' : 'adm.newApplication')].filter(Boolean).join(' · ')}
+      onPress={open}
+      last={last}
+      trailing={
+        confirm ? (
+          <View style={styles.actions}>
+            <SmallButton label={t('adm.approveYes')} color={theme.onPrimary} bg={theme.primary} onPress={approve} busy={busy} />
+            <SmallButton label={t('rq.keepIt')} color={theme.text} bg={theme.surfaceMuted} onPress={() => setConfirm(false)} />
+          </View>
+        ) : (
+          <View style={styles.actions}>
+            <SquareButton icon="check" label={t('adm.approveName', { name })} color={theme.onPrimary} bg={theme.success} onPress={() => setConfirm(true)} />
+            <SquareButton icon="cross" label={t('adm.reviewName', { name })} color={theme.danger} bg={theme.dangerSoft} onPress={open} />
+          </View>
+        )
+      }
+    />
+  );
+}
+
+function SquareButton({ icon, label, color, bg, onPress }: { icon: AdminIconName; label: string; color: string; bg: string; onPress: () => void }) {
+  return (
+    <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={4} style={({ pressed }) => [styles.square, { backgroundColor: bg, opacity: pressed ? 0.8 : 1 }]}>
+      <AdminIcon name={icon} size={20} color={color} />
+    </Pressable>
+  );
+}
+
+function SmallButton({ label, color, bg, onPress, busy = false }: { label: string; color: string; bg: string; onPress: () => void; busy?: boolean }) {
+  return (
+    <Pressable accessibilityRole="button" onPress={onPress} disabled={busy} style={({ pressed }) => [styles.smallBtn, { backgroundColor: bg, opacity: pressed || busy ? 0.7 : 1 }]}>
+      <Txt style={[styles.smallBtnText, { color }]}>{label}</Txt>
+    </Pressable>
+  );
+}
+
 /** A round count: orange when something is waiting, grey at zero. */
 function CountDot({ value }: { value: Metric }) {
   const theme = useTheme();
@@ -332,7 +429,13 @@ const styles = StyleSheet.create({
     minHeight: 44,
     marginTop: -Spacing.one,
   },
-  secondaryLabel: { flex: 1, fontSize: 14 },
+  secondaryLabel: { flex: 1, fontSize: 13 },
+  secondaryLabel2: { fontSize: 13 },
+  tiles: { flexDirection: 'row', gap: Spacing.two },
+  actions: { flexDirection: 'row', gap: Spacing.one + 2 },
+  square: { width: 40, height: 40, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  smallBtn: { minHeight: 36, borderRadius: 10, paddingHorizontal: 10, alignItems: 'center', justifyContent: 'center' },
+  smallBtnText: { fontSize: 13, fontWeight: '500' },
   secondaryValue: { fontSize: 16, fontWeight: '500', fontVariant: ['tabular-nums'] },
   padded: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
   count: { minWidth: 32, minHeight: 32, borderRadius: 16, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },

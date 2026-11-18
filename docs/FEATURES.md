@@ -5,6 +5,10 @@ customer and the rider agree the details on a phone call. Pilot: Android, Englis
 
 ## Everyone
 
+- **Welcome** screen once per phone before sign-in.
+- **Sign-in:** phone field with +252 and number formatting; PIN in 6 boxes (paste works, Show/Hide); a
+  6-digit PIN signs in on the last digit. Screens with typing move above the keyboard; it closes with
+  Done, by scrolling or by tapping outside.
 - **Sign in with phone number and a 6-digit PIN.** Wrong PINs are counted per number and per internet
   address; repeated mistakes lock sign-in for a while. PIN resets are confirmed by a phone call from staff.
 - **Language:** Somali or English (Arabic is hidden for the pilot).
@@ -13,8 +17,11 @@ customer and the rider agree the details on a phone call. Pilot: Android, Englis
 
 ## Customers
 
-- **Riders near you** on a list and a map, nearest first, with photo, rider code (JRY-…), plate and rating.
-  Tap **Call** to phone a rider directly.
+- **Home, map first:** riders around you on the map, **Request a moto** (the main button), and nearby
+  riders with photo, rider code (JRY-…), rating with its count ("New" until 5 ratings), estimated
+  minutes and distance. Tap **Call** to phone a rider directly. An open request shows its progress over
+  the map. Times are estimates (straight line × 1.3 at 25 km/h).
+- **Tabs:** Home, Past, My stats, Account.
 - **Request a moto.** Only the pickup is needed (your current position, which you can move on the map).
   A drop-off and a short note are optional. The nearest free riders get the request in two waves (a
   wider circle after a minute); the first to accept takes it. Requests expire if nobody accepts.
@@ -34,6 +41,9 @@ customer and the rider agree the details on a phone call. Pilot: Android, Englis
   - **Phone check** ("Require phone check for riders", admin setting, **off by default**): when on, the
     rider shows a one-time code and staff confirm it by calling them before approving. When off, there is
     no code step. (To be replaced by an SMS one-time code; see BACKLOG.)
+- **Home:** status (Online / Offline / Busy / On a job) in a big circle, one big button, deliveries this
+  month, rating and call taps today, and a menu (My stats, My deliveries, Membership, Profile &
+  documents). Tabs: Home, Deliveries, Map, Account.
 - **Online / Offline / On a delivery.** While online the app shares the rider's position about every
   30 seconds (only while the app is open).
 - **Incoming requests** over any screen: distance to pickup, trip length (or "no drop-off"), note,
@@ -58,6 +68,10 @@ customer and the rider agree the details on a phone call. Pilot: Android, Englis
 
 ## Admins
 
+- **Dashboard (phone):** riders online, delivered today, customers, pending applications; quick actions;
+  riders waiting for approval with Approve (confirmed in the row) or Review.
+- **Completion rate** on each rider's page: delivered ÷ accepted over finished jobs (a job cancelled after
+  accepting counts as not delivered; jobs in progress aren't counted). Admins only.
 - **Overview, Riders, Customers, Settings** tabs; rider approval (with the phone check when it is on);
   PIN reset requests; live map of online riders.
 - **Live** tab (refreshes every 15 s): counts (riders online, riders on a job, open requests, customers

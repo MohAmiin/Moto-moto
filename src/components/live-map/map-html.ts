@@ -3,7 +3,10 @@
 
 import { ACTIVE_CITY } from '@/lib/service-area';
 
-import { PIN_IMAGE } from './pin-image';
+// Rider pins: a simple, bold moto (Tabler "moped", MIT) on near-black, matching Logo C's colours.
+// Drawn as SVG so it stays sharp at pin size (the full logo is too detailed for a pin).
+const MOPED = (stroke: string) =>
+  `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${stroke}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 17a2 2 0 1 0 4 0a2 2 0 1 0 -4 0"/><path d="M5 16v1a2 2 0 0 0 4 0v-5h-3a3 3 0 0 0 -3 3v1h10a6 6 0 0 1 5 -4v-5a2 2 0 0 0 -2 -2h-1"/><path d="M6 9l3 0"/></svg>`;
 
 export type MapPoint = { id: string; lat: number; lng: number; title: string; subtitle?: string };
 
@@ -30,16 +33,15 @@ export const MAP_HTML = `<!doctype html>
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
   html, body, #map { height: 100%; margin: 0; background: #E8E4DE; font-family: -apple-system, system-ui, sans-serif; }
-  .me { width: 18px; height: 18px; border-radius: 50%; background: #2F6FED; border: 3px solid #fff; box-shadow: 0 0 0 6px rgba(47,111,237,.25); }
-  .rider { width: 38px; height: 38px; border-radius: 50%; background: #fff; border: 3px solid #0046B5; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.35); }
-  .rider img { width: 30px; height: 30px; }
-  .rider.on { border-color: #FF6B0A; box-shadow: 0 0 0 4px rgba(255,107,10,.3), 0 2px 6px rgba(0,0,0,.35); }
-  .leaflet-popup-content { margin: 10px 12px; font-size: 14px; color: #0046B5; }
+  .me { width: 18px; height: 18px; border-radius: 50%; background: #F26B1D; border: 3px solid #fff; box-shadow: 0 0 0 7px rgba(242,107,29,.25), 0 1px 4px rgba(0,0,0,.35); }
+  .rider { width: 34px; height: 34px; border-radius: 11px; background: #141414; border: 2px solid #fff; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.35); box-sizing: border-box; }
+  .rider.on { background: #F26B1D; box-shadow: 0 0 0 4px rgba(242,107,29,.3), 0 2px 6px rgba(0,0,0,.35); }
+  .leaflet-popup-content { margin: 10px 12px; font-size: 14px; color: #141414; }
   .leaflet-control-attribution { font-size: 9px; line-height: 13px; padding: 0 4px; background: rgba(255,255,255,.75) !important; color: #444; }
   .leaflet-popup-content b { display: block; font-size: 15px; }
   .stop { width: 22px; height: 22px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.4); box-sizing: border-box; }
-  .stop.pickup { background: #0046B5; }
-  .stop.dropoff { background: #FF6B0A; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); }
+  .stop.pickup { background: #141414; }
+  .stop.dropoff { background: #F26B1D; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); }
   #map.picking { cursor: crosshair; }
 </style>
 </head><body>
@@ -56,8 +58,8 @@ export const MAP_HTML = `<!doctype html>
   map.setMinZoom(map.getZoom());
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '&copy; OpenStreetMap contributors' }).addTo(map);
   var meIcon = L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [18, 18], iconAnchor: [9, 9] });
-  var riderIcon = L.divIcon({ className: '', html: '<div class="rider"><img src="${PIN_IMAGE}" alt=""></div>', iconSize: [38, 38], iconAnchor: [19, 19] });
-  var riderOnIcon = L.divIcon({ className: '', html: '<div class="rider on"><img src="${PIN_IMAGE}" alt=""></div>', iconSize: [38, 38], iconAnchor: [19, 19] });
+  var riderIcon = L.divIcon({ className: '', html: '<div class="rider">${MOPED('#F26B1D')}</div>', iconSize: [34, 34], iconAnchor: [17, 17] });
+  var riderOnIcon = L.divIcon({ className: '', html: '<div class="rider on">${MOPED('#141414')}</div>', iconSize: [34, 34], iconAnchor: [17, 17] });
   // Tells the app which rider was tapped, so it can show that rider's card.
   function post(msg) {
     if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(msg);
@@ -89,7 +91,7 @@ export const MAP_HTML = `<!doctype html>
     if (d.pickup && d.dropoff) {
       var line = [[d.pickup.lat, d.pickup.lng], [d.dropoff.lat, d.dropoff.lng]];
       if (route) route.setLatLngs(line);
-      else route = L.polyline(line, { color: '#0046B5', weight: 3, dashArray: '6 8', opacity: 0.8 }).addTo(map);
+      else route = L.polyline(line, { color: '#141414', weight: 4, dashArray: '2 9', lineCap: 'round', opacity: 0.8 }).addTo(map);
     } else if (route) { map.removeLayer(route); route = null; }
     var seen = {};
     (d.riders || []).forEach(function (r) {

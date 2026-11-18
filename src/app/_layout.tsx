@@ -85,6 +85,10 @@ function RootNavigator() {
           <Stack.Screen name="sign-in" />
           <Stack.Screen name="verify" />
         </Stack.Protected>
+        {/* Development-only screen previews with sample data (never in published builds). */}
+        <Stack.Protected guard={__DEV__}>
+          <Stack.Screen name="preview" />
+        </Stack.Protected>
         <Stack.Screen name="+not-found" />
       </Stack>
     </View>

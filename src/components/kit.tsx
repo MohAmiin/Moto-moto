@@ -60,7 +60,7 @@ const ICONS = {
   server: { ios: 'server.rack', glyph: '≡' },
   locate: { ios: 'location', png: Icons.locate },
   locationOff: { ios: 'location.slash', png: Icons.locate },
-  pin: { ios: 'mappin.and.ellipse', png: Icons.map },
+  pin: { ios: 'mappin.and.ellipse', png: Icons.mapPin },
   offline: { ios: 'wifi.exclamationmark', glyph: '!' },
   info: { ios: 'info.circle', glyph: 'i' },
   camera: { ios: 'camera', glyph: '◉' },
@@ -68,6 +68,13 @@ const ICONS = {
   delivery: { ios: 'shippingbox', png: Icons.route },
   home: { ios: 'house', png: Icons.home },
   account: { ios: 'person.crop.circle', png: Icons.user },
+  history: { ios: 'clock.arrow.circlepath', png: Icons.history },
+  stats: { ios: 'chart.bar', png: Icons.chart },
+  open: { ios: 'arrow.up.right', png: Icons.open },
+  slide: { ios: 'chevron.right.2', png: Icons.slide },
+  plus: { ios: 'plus', png: Icons.plus },
+  moped: { ios: 'scooter', png: Icons.moped },
+  membership: { ios: 'person.text.rectangle', png: Icons.idBadge },
 } satisfies Record<string, { ios: SFSymbol; png?: number; glyph?: string }>;
 
 export type AdminIconName = keyof typeof ICONS;

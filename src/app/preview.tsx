@@ -1,0 +1,200 @@
+import { useLocalSearchParams } from 'expo-router';
+import { useState } from 'react';
+
+import { CustomerHomeView } from '@/components/customer-home';
+import { AdminScreen, DetailBar } from '@/components/kit';
+import { LiveMap } from '@/components/live-map';
+import { riderPoints } from '@/components/live-map/points';
+import { useI18n } from '@/lib/i18n';
+import { MyStatsView } from '@/components/my-stats';
+import { RiderHomeView, type RiderState } from '@/components/rider-home';
+import type { StatsPeriod } from '@/lib/requests';
+import type { CustomerStats, MotoRequestDetail, NearbyRider, RequestStatus, RiderStats } from '@/lib/types';
+
+// Development only (guarded by __DEV__ in app/_layout.tsx): screens with made-up sample data, so the
+// redesign can be checked and screenshotted without signing in as real people or creating requests.
+// Nothing here reads or writes the database.
+//
+//   /preview?screen=home&state=none|searching|accepted|picked_up|delivered&all=1&empty=1
+//   /preview?screen=rider&state=offline|available|busy
+//   /preview?screen=stats&role=customer|rider&new=1
+
+const RIDERS: NearbyRider[] = [
+  sample('r1', 'Sample Rider A', 3, 0.6, 4.8, 12),
+  sample('r2', 'Sample Rider B', 5, 1.1, 4.6, 7),
+  sample('r3', 'Sample Rider C', 9, 1.7, 5, 1),
+  sample('r4', 'Sample Rider D', 11, 2.6, null, 0),
+  sample('r5', 'Sample Rider E', 12, 3.4, 4.2, 5),
+];
+
+function sample(id: string, name: string, n: number, km: number, rating: number | null, count: number): NearbyRider {
+  return {
+    id,
+    full_name: name,
+    // Not a real number; Call does nothing in the preview.
+    phone: '252630000000',
+    plate: `HG ${1000 + n}`,
+    area: 'Jigjiga Yar',
+    lat: 9.56 + km / 111,
+    lng: 44.065,
+    distance_km: km,
+    last_seen_at: new Date().toISOString(),
+    photo_path: null,
+    rider_number: n,
+    rating,
+    rating_count: count,
+    is_busy: false,
+  };
+}
+
+function detail(status: RequestStatus): MotoRequestDetail {
+  const now = new Date().toISOString();
+  const accepted = status !== 'searching';
+  return {
+    id: 'q1',
+    status,
+    wave: 1,
+    pickup_lat: 9.56,
+    pickup_lng: 44.065,
+    pickup_label: 'Jigjiga Yar',
+    dropoff_lat: null,
+    dropoff_lng: null,
+    dropoff_label: null,
+    note: null,
+    created_at: now,
+    accepted_at: accepted ? now : null,
+    picked_up_at: status === 'picked_up' || status === 'delivered' ? now : null,
+    delivered_at: status === 'delivered' ? now : null,
+    cancelled_at: null,
+    expired_at: null,
+    expires_at: now,
+    rated_at: null,
+    offered_count: 3,
+    wave1_count: 3,
+    wave2_count: 0,
+    rider_id: accepted ? 'r1' : null,
+    rider_name: accepted ? 'Sample Rider A' : null,
+    rider_phone: accepted ? '252630000000' : null,
+    rider_photo_path: null,
+    rider_number: accepted ? 3 : null,
+    rider_plate: accepted ? 'HG 1003' : null,
+    rider_rating: accepted ? 4.8 : null,
+    rider_rating_count: accepted ? 12 : null,
+    rider_lat: accepted ? 9.5655 : null,
+    rider_lng: accepted ? 44.065 : null,
+    rider_seen_at: accepted ? now : null,
+    customer_name: null,
+    customer_phone: null,
+    can_rate: status === 'delivered',
+    picked_up_by: null,
+    delivered_by: null,
+    arrival_asked_at: null,
+    customer_confirmed_at: null,
+    customer_disputed_at: null,
+    dispute_resolved_at: null,
+    distance_km: null,
+    distance_source: null,
+    number: 124,
+  };
+}
+
+const noop = () => {};
+
+const CUSTOMER_STATS: CustomerStats = {
+  role: 'customer',
+  sent: 9,
+  delivered: 7,
+  riders: 3,
+  top_rider_name: 'Sample Rider A',
+  top_rider_number: 3,
+  top_rider_uses: 4,
+} as CustomerStats;
+
+function riderStats(isNew: boolean): RiderStats {
+  return {
+    role: 'rider',
+    delivered: 23,
+    distance_km: 61.4,
+    distance_estimated: 2,
+    customers: 15,
+    calls: 31,
+    rating: 4.7,
+    rating_count: isNew ? 3 : 12,
+  } as RiderStats;
+}
+
+function RiderPreview({ state }: { state: RiderState }) {
+  const text = {
+    offline: ['You are offline', "Customers can't see you. Go online when you're ready."],
+    available: ['Available', 'Customers near you can see you and call 63 000 0000.'],
+    busy: ['Busy · 12 min left', 'You show as available again at 14:20.'],
+    job: ['On a job', 'Customers don\'t see you until it\'s delivered.'],
+  }[state];
+  return (
+    <RiderHomeView
+      name="Sample Rider A"
+      photoPath={null}
+      code="JRY-003"
+      plate="HG 1003"
+      state={state}
+      title={text[0]}
+      body={text[1]}
+      pending={null}
+      blocked={false}
+      deliveries={12}
+      callsToday={4}
+      rating="4.8"
+      membership={{ label: 'Active', tone: 'success' }}
+      onGoOnline={noop}
+      onGoOffline={noop}
+      onBusy={noop}
+      onFree={noop}
+      onDeliveries={noop}
+      onStats={noop}
+      onAccount={noop}
+    />
+  );
+}
+
+function StatsPreview({ role, isNew }: { role: 'customer' | 'rider'; isNew: boolean }) {
+  const [period, setPeriod] = useState<StatsPeriod>('month');
+  return (
+    <AdminScreen header={<DetailBar title="My stats" />} edges={['top', 'bottom']}>
+      <MyStatsView stats={role === 'rider' ? riderStats(isNew) : CUSTOMER_STATS} period={period} onPeriod={setPeriod} onHistory={noop} role={role} />
+    </AdminScreen>
+  );
+}
+
+export default function Preview() {
+  const { screen = 'home', state = 'none', all, empty, role, new: isNew } = useLocalSearchParams<{
+    screen?: string;
+    state?: string;
+    all?: string;
+    empty?: string;
+    role?: string;
+    new?: string;
+  }>();
+  const { t } = useI18n();
+  if (screen === 'rider') return <RiderPreview state={(['offline', 'available', 'busy', 'job'] as const).find((s) => s === state) ?? 'available'} />;
+  if (screen === 'stats') return <StatsPreview role={role === 'rider' ? 'rider' : 'customer'} isNew={!!isNew} />;
+  const status = (['searching', 'accepted', 'picked_up', 'delivered'] as const).find((s) => s === state);
+  const riders = empty ? [] : RIDERS;
+  return (
+    <CustomerHomeView
+      name="Sample Customer"
+      place="Hargeisa"
+      request={status ? { id: 'q1', status, detail: detail(status) } : null}
+      riders={riders}
+      hasPosition
+      avgAcceptSeconds={64}
+      renderMap={(height) => <LiveMap data={{ me: { lat: 9.56, lng: 44.065, label: 'You' }, riders: riderPoints(riders, t) }} height={height} rounded={false} />}
+      selectedId={all ? 'r2' : null}
+      onSelect={noop}
+      startExpanded={!!all}
+      onAccount={noop}
+      onRequest={noop}
+      onOpenRequest={noop}
+      onCall={noop}
+    />
+  );
+}

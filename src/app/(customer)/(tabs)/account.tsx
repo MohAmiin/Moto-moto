@@ -1,9 +1,9 @@
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AdminButton, AdminScreen, FilterChips, Panel, SectionTitle, TopBar } from '@/components/kit';
 import { DeleteAccount } from '@/components/delete-account';
-import { MyStats } from '@/components/my-stats';
 import { Preferences } from '@/components/preferences';
 import { StartupTimes } from '@/components/startup-times';
 import { Monogram, Txt } from '@/components/ui';
@@ -43,7 +43,7 @@ export default function Account() {
         </View>
       </Panel>
 
-      <MyStats historyPath="/history" />
+      <AdminButton title={t('st.title')} kind="outline" icon="stats" onPress={() => router.push('/stats')} />
 
       <SectionTitle title={t('acct.deliveryDistrict')} />
       <Panel>

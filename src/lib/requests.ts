@@ -417,3 +417,10 @@ export async function saveRequestSettings(s: RequestSettings) {
   });
   if (error) throw error;
 }
+
+/** Average seconds from sending to a rider accepting, over the last 7 days; null with fewer than 3. */
+export async function fetchAvgAcceptSeconds() {
+  const { data, error } = await supabase.rpc('avg_accept_seconds');
+  if (error) throw error;
+  return (data as number | null) ?? null;
+}

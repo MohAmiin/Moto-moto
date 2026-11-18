@@ -1,10 +1,10 @@
 import * as ImagePicker from 'expo-image-picker';
+import { router } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AdminButton, AdminScreen, InfoLine, Panel, SectionTitle, TopBar } from '@/components/kit';
 import { DeleteAccount } from '@/components/delete-account';
-import { MyStats } from '@/components/my-stats';
 import { Preferences } from '@/components/preferences';
 import { StartupTimes } from '@/components/startup-times';
 import { RiderAvatar } from '@/components/rider-avatar';
@@ -64,7 +64,7 @@ export default function RiderAccount() {
         ) : null}
       </Panel>
 
-      <MyStats historyPath="/rider/history" />
+      <AdminButton title={t('st.title')} kind="outline" icon="stats" onPress={() => router.push('/rider/stats')} />
 
       <SectionTitle title={t('adm.details')} />
       <Panel>
