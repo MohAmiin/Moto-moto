@@ -20,6 +20,7 @@ import { AuthProvider, useAuth } from '@/lib/auth';
 import { LanguageProvider, useI18n } from '@/lib/i18n';
 import { usePushNotifications } from '@/lib/push';
 import { markStartup } from '@/lib/startup-timing';
+import { useWelcomeSeen } from '@/lib/welcome';
 
 SplashScreen.preventAutoHideAsync();
 loadAppearance();
@@ -44,7 +45,8 @@ function RootNavigator() {
   const { ready, isRTL, language } = useI18n();
   const [fontsLoaded, fontError] = useFonts({ Rubik_400Regular, Rubik_500Medium, Rubik_700Bold, Rubik_800ExtraBold });
   // If the fonts fail to load the app still opens, in the system font.
-  const busy = loading || !ready || (!fontsLoaded && !fontError);
+  const welcomeSeen = useWelcomeSeen();
+  const busy = loading || !ready || (!fontsLoaded && !fontError) || welcomeSeen === null;
   // Push notifications for whoever is signed in with a profile; taps open the right screen.
   usePushNotifications(profile?.id, language, !busy);
 
@@ -74,6 +76,10 @@ function RootNavigator() {
         </Stack.Protected>
         <Stack.Protected guard={!!session && !profile}>
           <Stack.Screen name="onboarding" />
+        </Stack.Protected>
+        {/* Welcome comes first for signed-out people, once per phone. */}
+        <Stack.Protected guard={!session && welcomeSeen === false}>
+          <Stack.Screen name="welcome" />
         </Stack.Protected>
         <Stack.Protected guard={!session}>
           <Stack.Screen name="sign-in" />

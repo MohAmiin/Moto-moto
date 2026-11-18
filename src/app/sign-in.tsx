@@ -1,8 +1,8 @@
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { BrandLogo } from '@/components/brand-logo';
 import { AdminButton, AdminScreen, Badge, FilterChips, Panel, PhoneTextField, PinField } from '@/components/kit';
 import { LinkButton, Txt } from '@/components/ui';
 import { useTheme } from '@/hooks/use-theme';
@@ -114,13 +114,7 @@ export default function SignIn() {
 
       {mode === 'signIn' ? (
         <Panel style={{ alignItems: 'center' }}>
-          <Image
-            source={require('@/assets/images/logo-full.png')}
-            style={styles.logo}
-            contentFit="contain"
-            accessibilityLabel="Jareeye Moto Delivery"
-            accessibilityIgnoresInvertColors
-          />
+          <BrandLogo variant="full" style={styles.logo} label="Jareeye Moto Delivery" />
           <Txt style={styles.headline} accessibilityRole="header">
             {t('signin.headline')}
           </Txt>
@@ -219,7 +213,7 @@ export default function SignIn() {
 
 const styles = StyleSheet.create({
   langs: { alignItems: 'flex-start' },
-  logo: { width: '100%', height: 120 },
+  logo: { height: 132 },
   headline: { fontSize: 20, lineHeight: 26, fontWeight: '500', textAlign: 'center' },
   center: { textAlign: 'center', fontSize: 14, lineHeight: 20 },
   title: { fontSize: 18, lineHeight: 24, fontWeight: '500' },

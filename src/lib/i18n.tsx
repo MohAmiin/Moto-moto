@@ -827,6 +827,10 @@ const so = {
   "start.no": "Maya",
   "start.earlier": "Hore: {list}",
   "start.cantConnect": "Akoonkaaga lama soo dejin karin. Hubi internetkaaga oo mar kale isku day.",
+  // Welcome (headline Somali + English line in both languages, as in the approved mockup)
+  "wel.headline": "Dalbo mooto.\nHal daqiiqo.",
+  "wel.sub": "Request a moto in a minute. A rider near you picks it up.",
+  "wel.start": "Bilow",
 };
 
 export type TKey = keyof typeof so;
@@ -1629,6 +1633,10 @@ const en: Dictionary = {
   "start.no": "No",
   "start.earlier": "Earlier: {list}",
   "start.cantConnect": "Your account couldn't be loaded. Check your internet and try again.",
+  // Welcome
+  "wel.headline": "Dalbo mooto.\nHal daqiiqo.",
+  "wel.sub": "Request a moto in a minute. A rider near you picks it up.",
+  "wel.start": "Get started",
 };
 
 // Arabic is hidden for the pilot; keys it lacks fall back (see t()).

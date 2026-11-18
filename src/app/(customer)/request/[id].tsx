@@ -104,7 +104,7 @@ function Searching({ request }: { request: MotoRequestDetail }) {
           <View style={[styles.ring, { width: 110, height: 110, borderColor: theme.primary, opacity: request.wave >= 2 ? 0.45 : 0.2 }]} />
           <View style={[styles.ring, { width: 72, height: 72, borderColor: theme.primary, opacity: 0.6 }]} />
           <View style={[styles.core, { backgroundColor: theme.primary }]}>
-            <ActivityIndicator color="#FFFFFF" />
+            <ActivityIndicator color={theme.onPrimary} />
           </View>
         </View>
         <Txt style={styles.big} accessibilityLiveRegion="polite">
@@ -139,7 +139,7 @@ function WaveLine({ n, on, text, done }: { n: number; on: boolean; text: string;
   return (
     <View style={styles.wave}>
       <View style={[styles.waveNum, { backgroundColor: on ? theme.primary : theme.surfaceMuted }]}>
-        <Txt style={[styles.waveNumText, { color: on ? '#FFFFFF' : theme.textSecondary }]}>{n === 3 ? '–' : n}</Txt>
+        <Txt style={[styles.waveNumText, { color: on ? theme.onPrimary : theme.textSecondary }]}>{n === 3 ? '–' : n}</Txt>
       </View>
       <Txt style={[styles.waveText, !on && { color: theme.textSecondary }]}>{text}</Txt>
       {done ? <Txt style={{ color: theme.success }}>✓</Txt> : null}

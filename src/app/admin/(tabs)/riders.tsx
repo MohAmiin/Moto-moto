@@ -339,7 +339,7 @@ function Tick({ on, disabled = false }: { on: boolean; disabled?: boolean }) {
         styles.tick,
         { borderColor: on ? theme.primary : theme.textSecondary, backgroundColor: on ? theme.primary : 'transparent', opacity: disabled ? 0.35 : 1 },
       ]}>
-      {on ? <Txt style={styles.tickMark}>✓</Txt> : null}
+      {on ? <Txt style={[styles.tickMark, { color: theme.onPrimary }]}>✓</Txt> : null}
     </View>
   );
 }
@@ -348,7 +348,7 @@ const styles = StyleSheet.create({
   padded: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
   leading: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   tick: { width: 22, height: 22, borderRadius: 5, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
-  tickMark: { color: '#FFFFFF', fontSize: 14, lineHeight: 16, fontWeight: '700' },
+  tickMark: { fontSize: 14, lineHeight: 16, fontWeight: '700' },
   selectAll: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   selectAllText: { fontSize: 15, lineHeight: 20, fontWeight: '500' },
   small: { fontSize: 13, lineHeight: 18 },

@@ -1,4 +1,3 @@
-import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
 import type { ReactNode } from 'react';
@@ -16,9 +15,10 @@ import {
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
 
+import { BrandLogo } from '@/components/brand-logo';
 import { Icon, Icons } from '@/components/feed';
 import { Txt, withFont } from '@/components/ui';
-import { MaxContentWidth, Spacing, type Palette } from '@/constants/theme';
+import { ChipHeight, MaxContentWidth, Radius, Spacing, type Palette } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/lib/i18n';
 
@@ -138,7 +138,7 @@ export function TopBar({
     <View style={[styles.bar, { borderBottomColor: theme.hairline, backgroundColor: theme.canvas }]}>
       <View style={styles.barInner}>
         {leading ?? (
-          <Image source={require('@/assets/images/logo-mark.png')} style={styles.logo} contentFit="contain" accessibilityIgnoresInvertColors accessible={false} />
+          <BrandLogo variant="mark" style={styles.logo} />
         )}
         <View style={{ flex: 1 }}>
           <Txt style={styles.barTitle} accessibilityRole="header" numberOfLines={1}>
@@ -203,7 +203,7 @@ export function Notice({
   const theme = useTheme();
   const [bg, fg] = {
     warning: [theme.warningSoft, theme.warning],
-    info: [theme.primarySoft, theme.primaryText],
+    info: [theme.infoSoft, theme.info],
     danger: [theme.dangerSoft, theme.danger],
   }[tone];
   return (
@@ -422,7 +422,8 @@ export function FilterChips<T extends string>({
 }) {
   const theme = useTheme();
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chips} accessibilityRole="tablist">
+    // flexGrow 0: on web a horizontal ScrollView otherwise grows into spare height and the chips stretch with it.
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.chipBar} contentContainerStyle={styles.chips} accessibilityRole="tablist">
       {options.map((o) => {
         const selected = o.id === value;
         return (
@@ -437,9 +438,9 @@ export function FilterChips<T extends string>({
                 ? { backgroundColor: theme.primary, borderColor: theme.primary }
                 : { backgroundColor: theme.surface, borderColor: theme.hairline },
             ]}>
-            <Txt style={[styles.chipText, { color: selected ? '#FFFFFF' : theme.text }]}>
+            <Txt style={[styles.chipText, { color: selected ? theme.onPrimary : theme.text }]} numberOfLines={1}>
               {o.label}
-              {o.count != null ? <Txt style={[styles.chipText, { color: selected ? 'rgba(255,255,255,0.8)' : theme.textSecondary }]}>{`  ${o.count}`}</Txt> : null}
+              {o.count != null ? <Txt style={[styles.chipText, { color: selected ? theme.onPrimary : theme.textSecondary, opacity: selected ? 0.7 : 1 }]}>{`  ${o.count}`}</Txt> : null}
             </Txt>
           </Pressable>
         );
@@ -615,7 +616,8 @@ export function AdminButton({
 }: {
   title: string;
   onPress: () => void;
-  kind?: 'primary' | 'accent' | 'outline' | 'danger';
+  /** primary: brand orange (main actions). dark: near-black (Call, secondary actions). accent: same as primary. */
+  kind?: 'primary' | 'accent' | 'dark' | 'outline' | 'danger';
   icon?: AdminIconName;
   loading?: boolean;
   disabled?: boolean;
@@ -623,8 +625,9 @@ export function AdminButton({
 }) {
   const theme = useTheme();
   const p = {
-    primary: { bg: theme.primary, fg: '#FFFFFF', border: theme.primary },
-    accent: { bg: theme.accent, fg: '#1A1206', border: theme.accent },
+    primary: { bg: theme.primary, fg: theme.onPrimary, border: theme.primary },
+    accent: { bg: theme.primary, fg: theme.onPrimary, border: theme.primary },
+    dark: { bg: theme.ink, fg: theme.onInk, border: theme.ink },
     outline: { bg: theme.surface, fg: theme.text, border: theme.hairline },
     danger: { bg: theme.surface, fg: theme.danger, border: theme.hairline },
   }[kind];
@@ -665,31 +668,31 @@ const styles = StyleSheet.create({
     paddingVertical: Spacing.two,
     minHeight: 52,
   },
-  logo: { width: 34, height: 34 },
-  barTitle: { fontSize: 18, lineHeight: 24, fontWeight: '500' },
+  logo: { height: 30 },
+  barTitle: { fontSize: 20, lineHeight: 26, fontWeight: '500' },
   barSub: { fontSize: 13, lineHeight: 17 },
-  notice: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 4, borderRadius: 12, paddingHorizontal: Spacing.three - 2, paddingVertical: Spacing.two + 2 },
+  notice: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 4, borderRadius: Radius.input, paddingHorizontal: Spacing.three - 2, paddingVertical: Spacing.two + 2 },
   noticeTitle: { fontSize: 14, lineHeight: 19, fontWeight: '500' },
   noticeBody: { fontSize: 13, lineHeight: 18 },
   noticeAction: { minHeight: 36, minWidth: 44, paddingHorizontal: Spacing.three - 2, borderRadius: 999, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   noticeActionText: { fontSize: 13, fontWeight: '500' },
   round: { width: 38, height: 38, borderRadius: 19, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
-  panel: { borderRadius: 14, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  panel: { borderRadius: Radius.card, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
   panelPadded: { padding: Spacing.three, gap: Spacing.two },
   sectionTitle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two, marginBottom: -Spacing.one },
-  sectionText: { fontSize: 15, lineHeight: 20, fontWeight: '500' },
+  sectionText: { fontSize: 17, lineHeight: 22, fontWeight: '500' },
   sectionAction: { minHeight: 32, justifyContent: 'center' },
   actionText: { fontSize: 14, fontWeight: '500' },
   stat: {
     flexGrow: 1,
     flexBasis: '46%',
     minHeight: 104,
-    borderRadius: 14,
+    borderRadius: Radius.tile,
     borderWidth: StyleSheet.hairlineWidth,
     padding: Spacing.three - 2,
     gap: Spacing.one + 2,
   },
-  statIcon: { width: 28, height: 28, borderRadius: 8, alignItems: 'center', justifyContent: 'center' },
+  statIcon: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   statValue: { fontSize: 26, lineHeight: 32, fontWeight: '500', fontVariant: ['tabular-nums'] },
   statFailed: { fontSize: 14, lineHeight: 32, fontWeight: '500' },
   statSpinner: { alignSelf: 'flex-start', height: 32 },
@@ -698,10 +701,12 @@ const styles = StyleSheet.create({
   rowText: { flex: 1, gap: 1 },
   rowTitle: { fontSize: 15, lineHeight: 20, fontWeight: '500' },
   rowSub: { fontSize: 13, lineHeight: 18 },
-  search: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderWidth: StyleSheet.hairlineWidth, borderRadius: 12, paddingHorizontal: Spacing.three - 4, minHeight: 44 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.input, paddingHorizontal: Spacing.three - 4, minHeight: 48 },
   searchInput: { flex: 1, fontSize: 15, paddingVertical: Spacing.two },
-  chips: { gap: Spacing.two, paddingVertical: 2 },
-  chip: { minHeight: 34, borderRadius: 999, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14, justifyContent: 'center' },
+  chipBar: { flexGrow: 0, flexShrink: 0 },
+  // alignItems center + fixed height: chips are never stretched; end padding so the last one isn't clipped.
+  chips: { gap: Spacing.two, paddingVertical: 2, paddingRight: Spacing.three, alignItems: 'center' },
+  chip: { height: ChipHeight, borderRadius: Radius.pill, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14, justifyContent: 'center', alignSelf: 'center' },
   chipText: { fontSize: 13, lineHeight: 18, fontWeight: '500' },
   badge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, alignSelf: 'flex-start', maxWidth: 160 },
   badgeText: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
@@ -710,14 +715,14 @@ const styles = StyleSheet.create({
   emptyBody: { fontSize: 13, lineHeight: 18 },
   info: { paddingVertical: Spacing.two + 2, gap: 2 },
   fieldLabel: { fontSize: 12, lineHeight: 16 },
-  field: { borderWidth: 1, borderRadius: 12, minHeight: 46, paddingHorizontal: Spacing.three - 4, paddingVertical: Spacing.two + 2, fontSize: 15 },
+  field: { borderWidth: 1, borderRadius: Radius.input, minHeight: 50, paddingHorizontal: Spacing.three - 4, paddingVertical: Spacing.two + 2, fontSize: 15 },
   fieldHelp: { fontSize: 12, lineHeight: 16 },
-  phoneRow: { flexDirection: 'row', borderWidth: 1, borderRadius: 12, overflow: 'hidden', minHeight: 46 },
+  phoneRow: { flexDirection: 'row', borderWidth: 1, borderRadius: Radius.input, overflow: 'hidden', minHeight: 50 },
   phonePrefix: { paddingHorizontal: Spacing.three - 4, alignSelf: 'center', fontSize: 15, borderRightWidth: StyleSheet.hairlineWidth, writingDirection: 'ltr' },
-  phoneInput: { flex: 1, paddingHorizontal: Spacing.three - 4, fontSize: 15, fontVariant: ['tabular-nums'], textAlign: 'left', writingDirection: 'ltr' },
   pin: { fontSize: 22, letterSpacing: 8, textAlign: 'center', writingDirection: 'ltr' },
+  phoneInput: { flex: 1, paddingHorizontal: Spacing.three - 4, fontSize: 15, fontVariant: ['tabular-nums'], textAlign: 'left', writingDirection: 'ltr' },
   infoLabel: { fontSize: 12, lineHeight: 16 },
   infoValue: { fontSize: 15, lineHeight: 21 },
-  button: { minHeight: 48, borderRadius: 12, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three },
+  button: { minHeight: 52, borderRadius: Radius.medium, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three },
   buttonText: { fontSize: 15, fontWeight: '500' },
 });
