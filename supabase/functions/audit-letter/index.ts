@@ -47,18 +47,18 @@ Deno.serve(async (req) => {
     auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
   });
 
+  // A signed-in user first (the public app key alone is not a user), then the database checks admin.
+  const { data: user } = await db.auth.getUser(auth.replace(/^Bearer\s+/i, ''));
+  if (!user?.user) return json({ error: 'unauthorized' }, 401);
+
   const { data: bundle, error } = await db.rpc('admin_audit_bundle', { p_request_id: requestId });
   if (error) {
-    const forbidden = error.message.includes('admins only');
+    const forbidden = error.message.includes('admins only') || error.message.includes('permission denied');
     return json({ error: forbidden ? 'forbidden' : error.message.includes('not found') ? 'not_found' : 'server' }, forbidden ? 403 : 400);
   }
 
-  const { data: user } = await db.auth.getUser(auth.replace(/^Bearer\s+/i, ''));
-  let adminName: string | null = null;
-  if (user?.user) {
-    const { data: me } = await db.from('profiles').select('full_name').eq('id', user.user.id).maybeSingle();
-    adminName = (me as { full_name?: string } | null)?.full_name ?? null;
-  }
+  const { data: me } = await db.from('profiles').select('full_name').eq('id', user.user.id).maybeSingle();
+  const adminName = (me as { full_name?: string } | null)?.full_name ?? null;
 
   const b = bundle as Bundle;
   const now = new Date();
