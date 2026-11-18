@@ -15,7 +15,7 @@ Over-the-air updates to the staging channel (no new APK). App icon and splash ne
   6th digit; 4-digit PINs use the button), formatted phone field with Next, keyboard-avoiding screens,
   Done/Search keys, the keyboard closes on scroll or a tap outside.
 
-### Built, not yet published
+### Published to staging 20 Nov (00:46): migrations 20261019/20261020 applied, audit-letter redeployed
 - Customer Home, map first: greeting and district, map with rider pins, "Where do you need delivery?",
   the big orange Request a moto, nearby riders (rating with count, "New" under 5 ratings, ~minutes,
   distance, Call as the second option), the open request's tracker over the map.
@@ -30,7 +30,7 @@ Over-the-air updates to the staging channel (no new APK). App icon and splash ne
 - ETA estimate: straight-line distance × 1.3 at 25 km/h, rounded up, at least 1 minute, always labelled
   as an estimate.
 - Map pins: a simple orange/black moto (old blue logo pin removed); you are an orange dot.
-- New migration `20261019000000_dashboard_figures.sql` (not yet applied to staging).
+- New migration `20261019000000_dashboard_figures.sql`.
 - Request screen: the map fills the top of the screen (pinch, drag, + / − / show everything / my
   location) with the form in a sheet below; points are set by moving the map under a fixed centre pin,
   then Confirm; district names as quick place names; "Where do you need delivery?" on Home opens straight
@@ -39,7 +39,7 @@ Over-the-air updates to the staging channel (no new APK). App icon and splash ne
   receiver" next to "Call customer" (taps counted like other call taps); admins see them on the request
   page and in the audit letter; adding/changing/removing is in the audit trail (who and when). Removed
   with the customer's data on account deletion unless held as evidence. New migration
-  `20261020000000_receiver.sql` (not yet applied to staging); audit-letter function needs redeploying.
+  `20261020000000_receiver.sql`; audit-letter function redeployed.
 - Rider job card: map with a dashed line to the next stop and a "To pickup ~3 min · 900 m" estimate,
   request number and step, Call customer / Call receiver, slide to confirm pickup and delivery (also on
   the GPS "Picked up? / Delivered?" prompt). Screen readers get a single action instead of the slide.
