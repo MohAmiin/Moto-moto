@@ -48,6 +48,16 @@ export function normalizeLocalPhone(input: string) {
   return digits;
 }
 
+/**
+ * Formats a local number as it's typed: "63 123 4567". Anything that isn't a plain local number (a pasted
+ * +252…, 00252…, or more than 9 digits) is left as typed; normalizeLocalPhone() reads either.
+ */
+export function formatLocalPhoneInput(input: string) {
+  const digits = input.replace(/\D/g, '');
+  if (/[^\d\s]/.test(input.trim()) || digits.length > 9 || digits.startsWith('252') || digits.startsWith('0')) return input;
+  return [digits.slice(0, 2), digits.slice(2, 5), digits.slice(5, 9)].filter(Boolean).join(' ');
+}
+
 // Signing in (and PIN resets) accept 6 to 10 digits, so accounts made before the stricter rule below
 // can still sign in.
 export function isValidLocalPhone(digits: string) {

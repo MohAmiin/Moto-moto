@@ -1,10 +1,12 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { useRef, useState } from 'react';
+import { Keyboard, StyleSheet, TextInput, View } from 'react-native';
 
 import { BrandLogo } from '@/components/brand-logo';
-import { AdminButton, AdminScreen, Badge, FilterChips, Panel, PhoneTextField, PinField } from '@/components/kit';
+import { AdminButton, AdminScreen, Badge, FilterChips, Panel, PhoneTextField } from '@/components/kit';
+import { PinBoxes } from '@/components/pin-boxes';
 import { LinkButton, Txt } from '@/components/ui';
+import { useKeyboardOpen } from '@/hooks/use-keyboard';
 import { useTheme } from '@/hooks/use-theme';
 import { formatPhone, isValidLocalPhone, isValidNewLocalPhone, normalizeLocalPhone, toE164 } from '@/lib/format';
 import { LANGUAGES, useI18n, type TKey } from '@/lib/i18n';
@@ -37,6 +39,10 @@ export default function SignIn() {
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
   const [reset, setReset] = useState<{ code: string; expiresAt: string; phone: string }>();
+  const pinRef = useRef<TextInput>(null);
+  const pin2Ref = useRef<TextInput>(null);
+  // While typing, the logo card steps aside so the phone, PIN and button stay above the keyboard.
+  const keyboardOpen = useKeyboardOpen();
 
   function switchMode(next: Mode) {
     setMode(next);
@@ -46,17 +52,17 @@ export default function SignIn() {
   }
 
   /** Checks the form and returns the local phone digits, or null after showing what's wrong. */
-  function validate(needsConfirm: boolean) {
+  function validate(needsConfirm: boolean, entered: string) {
     const local = normalizeLocalPhone(phone);
     if (mode === 'create' ? !isValidNewLocalPhone(local) : !isValidLocalPhone(local)) {
       setError(t(mode === 'create' ? 'signin.phoneFull' : 'signin.invalidPhone'));
       return null;
     }
-    if (mode === 'signIn' ? !isValidSignInPin(pin) : !isValidNewPin(pin)) {
+    if (mode === 'signIn' ? !isValidSignInPin(entered) : !isValidNewPin(entered)) {
       setError(t(mode === 'signIn' ? 'signin.pinInvalid' : 'signin.pinNewInvalid'));
       return null;
     }
-    if (needsConfirm && pin !== pin2) {
+    if (needsConfirm && entered !== pin2) {
       setError(t('signin.pinMismatch'));
       return null;
     }
@@ -64,13 +70,16 @@ export default function SignIn() {
     return local;
   }
 
-  async function submit() {
-    const local = validate(mode !== 'signIn');
-    if (!local) return;
+  /** `typed` is the PIN just completed in the boxes (the state may not have caught up yet). */
+  async function submit(typed?: string) {
+    const entered = typed ?? pin;
+    const local = validate(mode !== 'signIn', entered);
+    if (!local || busy) return;
+    Keyboard.dismiss();
     setBusy(true);
     try {
       const phoneDigits = `252${local}`;
-      const result = await pinAuth(mode === 'signIn' ? 'sign-in' : mode === 'create' ? 'sign-up' : 'reset', phoneDigits, pin);
+      const result = await pinAuth(mode === 'signIn' ? 'sign-in' : mode === 'create' ? 'sign-up' : 'reset', phoneDigits, entered);
       if (!result.ok) {
         setError(
           result.error === 'locked'
@@ -112,7 +121,7 @@ export default function SignIn() {
         <FilterChips options={LANGUAGES.map((l) => ({ id: l.id, label: l.label }))} value={language} onChange={setLanguage} />
       </View>
 
-      {mode === 'signIn' ? (
+      {mode === 'signIn' && !keyboardOpen ? (
         <Panel style={{ alignItems: 'center' }}>
           <BrandLogo variant="full" style={styles.logo} label="Jareeye Moto Delivery" />
           <Txt style={styles.headline} accessibilityRole="header">
@@ -163,14 +172,27 @@ export default function SignIn() {
             label={t('common.phone')}
             value={phone}
             onChangeText={setPhone}
+            onSubmitEditing={() => pinRef.current?.focus()}
+            onFilled={() => pinRef.current?.focus()}
             help={
               mode === 'create' && isValidNewLocalPhone(normalizeLocalPhone(phone))
                 ? t('signin.phoneCheck', { phone: formatPhone(normalizeLocalPhone(phone)) })
                 : undefined
             }
           />
-          <PinField label={t(mode === 'reset' ? 'signin.pinNew' : 'signin.pin')} value={pin} onChangeText={setPin} />
-          {mode !== 'signIn' ? <PinField label={t('signin.pinConfirm')} value={pin2} onChangeText={setPin2} /> : null}
+          <PinBoxes
+            inputRef={pinRef}
+            label={t(mode === 'reset' ? 'signin.pinNew' : 'signin.pin')}
+            value={pin}
+            onChangeText={setPin}
+            // Signing in goes ahead on the 6th digit (4-digit PINs use the button); a new PIN moves to "confirm".
+            onComplete={(p) => (mode === 'signIn' ? submit(p) : pin2Ref.current?.focus())}
+            returnKeyType={mode === 'signIn' ? 'done' : 'next'}
+            onSubmitEditing={() => (mode === 'signIn' ? submit() : pin2Ref.current?.focus())}
+          />
+          {mode !== 'signIn' ? (
+            <PinBoxes inputRef={pin2Ref} label={t('signin.pinConfirm')} value={pin2} onChangeText={setPin2} onSubmitEditing={() => submit()} />
+          ) : null}
 
           {mode === 'create' ? (
             <Txt variant="muted" style={styles.small}>
@@ -190,7 +212,7 @@ export default function SignIn() {
 
           <AdminButton
             title={t(mode === 'signIn' ? 'signin.signIn' : mode === 'create' ? 'signin.create' : 'signin.resetSend')}
-            onPress={submit}
+            onPress={() => submit()}
             loading={busy}
           />
           {mode !== 'signIn' ? <LinkButton title={t('signin.back')} onPress={() => switchMode('signIn')} /> : null}

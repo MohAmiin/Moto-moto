@@ -1,8 +1,9 @@
 import { router } from 'expo-router';
 import { SymbolView, type SymbolViewProps } from 'expo-symbols';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
@@ -14,6 +15,8 @@ import {
   type ViewStyle,
 } from 'react-native';
 import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
+
+import { formatLocalPhoneInput } from '@/lib/format';
 
 import { BrandLogo } from '@/components/brand-logo';
 import { Icon, Icons } from '@/components/feed';
@@ -102,16 +105,26 @@ export function AdminScreen({
 }) {
   const theme = useTheme();
   const body = <View style={styles.content}>{children}</View>;
+  // Keyboard: the screen shrinks above it (padding, on both platforms: Android apps are edge-to-edge, so
+  // the window no longer resizes by itself). It closes when the list is dragged, when something that isn't
+  // a control is tapped (keyboardShouldPersistTaps="handled"), or with an input's Done key.
   return (
     <SafeAreaView edges={edges} style={{ flex: 1, backgroundColor: theme.canvas }}>
       {header}
-      {scroll ? (
-        <ScrollView contentContainerStyle={{ flexGrow: 1 }} keyboardShouldPersistTaps="handled" refreshControl={refreshControl}>
-          {body}
-        </ScrollView>
-      ) : (
-        body
-      )}
+      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+        {scroll ? (
+          <ScrollView
+            contentContainerStyle={{ flexGrow: 1 }}
+            keyboardShouldPersistTaps="handled"
+            // Phones close the keyboard when the user drags; on the web any scroll would blur the field.
+            keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'}
+            refreshControl={refreshControl}>
+            {body}
+          </ScrollView>
+        ) : (
+          body
+        )}
+      </KeyboardAvoidingView>
     </SafeAreaView>
   );
 }
@@ -403,6 +416,8 @@ export function SearchField({ value, onChangeText, placeholder }: { value: strin
         autoCapitalize="none"
         clearButtonMode="while-editing"
         returnKeyType="search"
+        // The list filters as you type, so Search just closes the keyboard.
+        submitBehavior="blurAndSubmit"
         accessibilityLabel={placeholder}
         style={[withFont({ fontWeight: '400' }), styles.searchInput, { color: theme.text }]}
       />
@@ -505,6 +520,9 @@ export function TextField({
       <TextInput
         placeholderTextColor={theme.textSecondary}
         accessibilityLabel={label}
+        // A "Done" key that closes the keyboard (notes too: they're short, so Enter doesn't add lines).
+        returnKeyType="done"
+        submitBehavior="blurAndSubmit"
         {...input}
         style={[
           withFont({ fontWeight: '400' }),
@@ -534,14 +552,28 @@ export function PhoneTextField({
   onChangeText,
   help,
   error,
+  inputRef,
+  onSubmitEditing,
+  onFilled,
 }: {
   label: string;
   value: string;
   onChangeText: (v: string) => void;
   help?: string;
   error?: string;
+  inputRef?: Ref<TextInput>;
+  /** The keyboard's "Next" key; without it the key is "Done". */
+  onSubmitEditing?: () => void;
+  /** Called once the 9 digits of a number are typed, e.g. to move on to the PIN. */
+  onFilled?: () => void;
 }) {
   const theme = useTheme();
+  function change(v: string) {
+    const formatted = formatLocalPhoneInput(v);
+    const digits = formatted.replace(/\D/g, '');
+    onChangeText(formatted);
+    if (onFilled && digits.length === 9 && value.replace(/\D/g, '').length === 8) onFilled();
+  }
   return (
     <View style={{ gap: 4 }}>
       <Txt variant="muted" style={styles.fieldLabel}>
@@ -550,9 +582,13 @@ export function PhoneTextField({
       <View style={[styles.phoneRow, ltr, { backgroundColor: theme.surfaceMuted, borderColor: error ? theme.danger : theme.hairline }]}>
         <Txt style={[styles.phonePrefix, { borderColor: theme.hairline }]}>+252</Txt>
         <TextInput
+          ref={inputRef}
           value={value}
-          onChangeText={onChangeText}
-          keyboardType="phone-pad"
+          onChangeText={change}
+          keyboardType="number-pad"
+          returnKeyType={onSubmitEditing ? 'next' : 'done'}
+          submitBehavior={onSubmitEditing ? 'submit' : 'blurAndSubmit'}
+          onSubmitEditing={onSubmitEditing}
           autoComplete="tel"
           textContentType="telephoneNumber"
           placeholder="63 123 4567"
@@ -575,21 +611,6 @@ export function PhoneTextField({
   );
 }
 
-/** A masked PIN field: digits only, spaced out, left to right in every language. */
-export function PinField({ label, value, onChangeText }: { label: string; value: string; onChangeText: (v: string) => void }) {
-  return (
-    <TextField
-      label={label}
-      value={value}
-      onChangeText={(v) => onChangeText(v.replace(/\D/g, ''))}
-      keyboardType="number-pad"
-      secureTextEntry
-      maxLength={6}
-      placeholder="••••••"
-      style={styles.pin}
-    />
-  );
-}
 
 /** A labelled value on a detail screen. */
 export function InfoLine({ label, value, last = false }: { label: string; value: string | null | undefined; last?: boolean }) {
@@ -719,7 +740,6 @@ const styles = StyleSheet.create({
   fieldHelp: { fontSize: 12, lineHeight: 16 },
   phoneRow: { flexDirection: 'row', borderWidth: 1, borderRadius: Radius.input, overflow: 'hidden', minHeight: 50 },
   phonePrefix: { paddingHorizontal: Spacing.three - 4, alignSelf: 'center', fontSize: 15, borderRightWidth: StyleSheet.hairlineWidth, writingDirection: 'ltr' },
-  pin: { fontSize: 22, letterSpacing: 8, textAlign: 'center', writingDirection: 'ltr' },
   phoneInput: { flex: 1, paddingHorizontal: Spacing.three - 4, fontSize: 15, fontVariant: ['tabular-nums'], textAlign: 'left', writingDirection: 'ltr' },
   infoLabel: { fontSize: 12, lineHeight: 16 },
   infoValue: { fontSize: 15, lineHeight: 21 },

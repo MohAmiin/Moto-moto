@@ -60,6 +60,8 @@ export function CodeEntry({
         value={code}
         onChangeText={(v) => setCode(v.replace(/\D/g, '').slice(0, 6))}
         keyboardType="number-pad"
+        returnKeyType="done"
+        submitBehavior="blurAndSubmit"
         maxLength={6}
         placeholder="000000"
         placeholderTextColor={theme.textSecondary}

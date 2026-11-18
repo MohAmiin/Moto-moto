@@ -831,6 +831,9 @@ const so = {
   "wel.headline": "Dalbo mooto.\nHal daqiiqo.",
   "wel.sub": "Request a moto in a minute. A rider near you picks it up.",
   "wel.start": "Bilow",
+  "pin.show": "Muuji",
+  "pin.hide": "Qari",
+  "pin.hint": "Ku qor lambarka sirta ah. Lixaad lambar ayaa si toos ah kuu gelinaya.",
 };
 
 export type TKey = keyof typeof so;
@@ -1637,6 +1640,9 @@ const en: Dictionary = {
   "wel.headline": "Dalbo mooto.\nHal daqiiqo.",
   "wel.sub": "Request a moto in a minute. A rider near you picks it up.",
   "wel.start": "Get started",
+  "pin.show": "Show",
+  "pin.hide": "Hide",
+  "pin.hint": "Type your PIN. A 6-digit PIN signs you in as soon as it's complete.",
 };
 
 // Arabic is hidden for the pilot; keys it lacks fall back (see t()).
