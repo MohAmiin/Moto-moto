@@ -23,7 +23,33 @@ if (!url || !key) {
  */
 export const supabaseStorageKey = `sb-${new URL(url).hostname.split('.')[0]}-auth-token`;
 
+// "account disabled" from the database (an admin disabled this person): whoever listens (the account
+// provider) reloads the account, and the app switches to the "Your account is disabled" screen instead of
+// showing a normal error. Every database reply passes through here, so no screen has to check itself.
+const disabledListeners = new Set<() => void>();
+export function onAccountDisabled(listener: () => void) {
+  disabledListeners.add(listener);
+  return () => {
+    disabledListeners.delete(listener);
+  };
+}
+
+const watchingFetch: typeof fetch = async (input, init) => {
+  const res = await fetch(input, init);
+  if (!res.ok && res.status >= 400 && res.status < 500 && disabledListeners.size > 0) {
+    res
+      .clone()
+      .text()
+      .then((body) => {
+        if (body.includes('account disabled')) disabledListeners.forEach((l) => l());
+      })
+      .catch(() => {});
+  }
+  return res;
+};
+
 export const supabase = createClient(url, key, {
+  global: { fetch: watchingFetch },
   auth: {
     storageKey: supabaseStorageKey,
     // Web keeps the default browser storage; native apps persist the session in AsyncStorage.

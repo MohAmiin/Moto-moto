@@ -19,6 +19,8 @@ Built, not yet published (over-the-air update plus migration `20261022000000_acc
 - Every action in the append-only admin log, shown as Admin history on rider and customer pages;
   "Disabled" labels in the lists; Needs review includes Jareeye flags; Mark resolved clears them.
 - Support number setting (default +252 65 974 0002) in admin Settings.
+- When the database refuses an action because the account is disabled, the app switches straight to the
+  "Your account is disabled" screen (one check on every database reply, not per screen).
 
 ## Unreleased — Shops and buyers (staging, November 2026)
 

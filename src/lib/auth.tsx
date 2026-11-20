@@ -5,7 +5,7 @@ import { createContext, use, useCallback, useEffect, useRef, useState, type Reac
 import { unregisterPush } from '@/lib/push';
 import { withTimeout } from '@/lib/rider-availability';
 import { markStartup } from '@/lib/startup-timing';
-import { supabase, supabaseStorageKey } from '@/lib/supabase';
+import { onAccountDisabled, supabase, supabaseStorageKey } from '@/lib/supabase';
 import type { Profile, RiderApplication } from '@/lib/types';
 
 type AuthState = {
@@ -149,6 +149,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [userId, isRider]);
 
   const refresh = useCallback(() => loadAccount(session?.user.id), [loadAccount, session?.user.id]);
+
+  // The database said "account disabled": reload the account so the disabled screen shows at once.
+  useEffect(() => onAccountDisabled(() => void refresh()), [refresh]);
   const signOut = useCallback(async () => {
     // While still signed in: this phone stops getting this person's notifications.
     await unregisterPush();
