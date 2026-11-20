@@ -5,7 +5,8 @@ listed under a release.
 
 ## Unreleased — Admin account controls (staging, November 2026)
 
-Built, not yet published (over-the-air update plus migration `20261022000000_account_controls.sql`).
+Published to staging 20 Nov (23:59, update bd56c3e1): migration `20261022000000_account_controls.sql`
+applied, audit-letter redeployed, over-the-air update (no new APK).
 
 - Disable / enable any rider or customer (reason required, admins only, never another admin or yourself).
   Disabled people can sign in but only see "Your account is disabled" with WhatsApp / Call buttons for the
