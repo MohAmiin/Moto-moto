@@ -5,7 +5,8 @@ listed under a release.
 
 ## Unreleased — Shops and buyers (staging, November 2026)
 
-Built, not yet published (over-the-air update plus migration `20261021000000_request_contacts.sql`).
+Published to staging 20 Nov (23:26): migration `20261021000000_request_contacts.sql` applied,
+audit-letter redeployed, over-the-air update (no new APK).
 
 - Request screen: "Pick up from" — my location (default) or a shop/place on the map; the drop-off pin
   step has a "My location" button (a buyer collecting from a shop).
