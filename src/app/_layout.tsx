@@ -21,6 +21,7 @@ import { LanguageProvider, useI18n } from '@/lib/i18n';
 import { usePushNotifications } from '@/lib/push';
 import { markStartup } from '@/lib/startup-timing';
 import { useWelcomeSeen } from '@/lib/welcome';
+import { AccountDisabled } from '@/components/account-disabled';
 
 SplashScreen.preventAutoHideAsync();
 loadAppearance();
@@ -61,6 +62,8 @@ function RootNavigator() {
   if (session && !profile && accountError) return <CantConnect />;
 
   const role = profile?.role;
+  // Disabled by an admin (never an admin): only the "Your account is disabled" screen.
+  if (profile?.disabled_at && role !== 'admin') return <AccountDisabled />;
   return (
     // Arabic lays every screen out right to left. On web the page's dir attribute does this instead.
     <View style={Platform.OS === 'web' ? { flex: 1 } : { flex: 1, direction: isRTL ? 'rtl' : 'ltr' }}>

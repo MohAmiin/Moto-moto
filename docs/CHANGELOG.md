@@ -3,6 +3,23 @@
 Newest first. "Staging" means tested on the staging backend only; nothing here is live until it is
 listed under a release.
 
+## Unreleased — Admin account controls (staging, November 2026)
+
+Built, not yet published (over-the-air update plus migration `20261022000000_account_controls.sql`).
+
+- Disable / enable any rider or customer (reason required, admins only, never another admin or yourself).
+  Disabled people can sign in but only see "Your account is disabled" with WhatsApp / Call buttons for the
+  support number. Enforced in the database: disabled riders go offline, can't go online, get no offers
+  and are hidden; disabled customers can't send requests or log calls. Refused during an open job or
+  request.
+- Emergency disable (riders): reason + phone number typed; cancels the open job, flags it for review
+  ("Flagged by Jareeye: reason"), keeps the evidence, and pushes the customer that Jareeye cancelled it.
+- Delete (secondary, two steps with the phone number typed): same as "Delete my account"; refused while a
+  request they're part of is flagged and unresolved, or during an open job or request.
+- Every action in the append-only admin log, shown as Admin history on rider and customer pages;
+  "Disabled" labels in the lists; Needs review includes Jareeye flags; Mark resolved clears them.
+- Support number setting (default +252 65 974 0002) in admin Settings.
+
 ## Unreleased — Shops and buyers (staging, November 2026)
 
 Published to staging 20 Nov (23:26): migration `20261021000000_request_contacts.sql` applied,

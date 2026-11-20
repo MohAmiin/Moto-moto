@@ -3,6 +3,23 @@
 Why things are the way they are. Newest first. Each entry: the decision, the reason, and what was
 rejected.
 
+## 2026-11-21 — Admin account controls
+
+**Disable before delete.** Disabling is reversible and keeps the account for appeals; Delete is the second,
+two-step option. Disabled people can still sign in, so they can reach Jareeye, but see only the
+"disabled" screen; the database refuses everything else, so an old app can't get around it.
+
+**No disabling mid-job, except on purpose.** A normal disable is refused during an open job or request
+(cancelling mid-delivery could strand a package). Emergency disable is a separate action with the
+phone number typed; it cancels the job, flags it for review with the reason, keeps the evidence and
+tells the customer.
+
+**A separate review flag.** Jareeye's flag (`review_flagged_at`, reason) is kept apart from the customer's
+"didn't arrive", so the audit shows who raised it. Both appear under Needs review and block deleting the
+accounts involved until resolved.
+
+**The reason stays with admins.** It's in the admin log, not on the person's screen.
+
 ## 2026-11-20 — Shops and buyers on one app
 
 **One "customer" for both.** Whoever requests (a shop sending sold goods, or a buyer collecting) is the

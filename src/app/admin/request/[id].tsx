@@ -23,6 +23,7 @@ import {
   type TimelineEvent,
 } from '@/lib/requests';
 import { riderCode } from '@/lib/rider';
+import { supabase } from '@/lib/supabase';
 
 const EVENT: Record<string, TKey> = {
   requested: 'au.requested',
@@ -44,6 +45,7 @@ const EVENT: Record<string, TKey> = {
   receiver_changed: 'au.receiverChanged',
   receiver_removed: 'au.receiverRemoved',
   call_pickup_contact: 'au.callPickupContact',
+  review_flagged: 'au.reviewFlagged',
   pickup_contact_added: 'au.pickupContactAdded',
   pickup_contact_changed: 'au.pickupContactChanged',
   pickup_contact_removed: 'au.pickupContactRemoved',
@@ -76,6 +78,8 @@ export default function AdminRequest() {
   const [events, setEvents] = useState<TimelineEvent[]>();
   const [points, setPoints] = useState<number | null>(null);
   const [contacts, setContacts] = useState<Contacts | null>(null);
+  // Flagged for review by Jareeye (emergency disable), with the reason.
+  const [flag, setFlag] = useState<{ review_flagged_at: string | null; review_reason: string | null } | null>(null);
   const [busy, setBusy] = useState<'resolve' | 'keep' | 'letter' | null>(null);
   const [message, setMessage] = useState<{ key: TKey; error: boolean } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -87,6 +91,8 @@ export default function AdminRequest() {
       setEvents(list);
       setPoints(n);
       setContacts(r);
+      const f = await supabase.rpc('admin_request_flag', { p_request_id: id });
+      if (!f.error) setFlag(((f.data as { review_flagged_at: string | null; review_reason: string | null }[] | null) ?? [])[0] ?? null);
     } catch {
       setEvents([]);
     }
@@ -130,7 +136,8 @@ export default function AdminRequest() {
   }
 
   const dropoff = dropoffOf(request);
-  const flagged = !!request.customer_disputed_at && !request.dispute_resolved_at;
+  const jareeyeFlag = !!flag?.review_flagged_at && !request.dispute_resolved_at;
+  const flagged = (!!request.customer_disputed_at || jareeyeFlag) && !request.dispute_resolved_at;
   // Kept by an admin and not released since (the latest keep/release event). Flagged requests keep theirs anyway.
   const lastKeep = (events ?? []).filter((e) => e.event === 'evidence_kept' || e.event === 'evidence_released').at(-1);
   const kept = lastKeep?.event === 'evidence_kept';
@@ -149,7 +156,11 @@ export default function AdminRequest() {
           }}
         />
       }>
-      {flagged ? <Notice icon="attention" tone="danger" title={t('au.flaggedTitle')} body={t('au.flaggedBody')} /> : null}
+      {jareeyeFlag ? (
+        <Notice icon="attention" tone="danger" title={t('au.reviewFlagged')} body={t('au.flaggedByJareeye', { reason: flag?.review_reason ?? '' })} />
+      ) : flagged ? (
+        <Notice icon="attention" tone="danger" title={t('au.flaggedTitle')} body={t('au.flaggedBody')} />
+      ) : null}
       {message ? <Notice icon={message.error ? 'attention' : 'check'} tone={message.error ? 'danger' : 'info'} title={t(message.key)} /> : null}
 
       <Panel>

@@ -4,6 +4,7 @@ import { AdminButton, AdminScreen, InfoLine, Panel, SectionTitle, TopBar } from 
 import { MembershipSettingsSection } from '@/components/admin/membership-settings';
 import { JobSettingsSection, RequestSettingsSection } from '@/components/admin/request-settings';
 import { RiderSignupSettingsSection } from '@/components/admin/rider-signup-settings';
+import { SupportSettingsSection } from '@/components/admin/support-settings';
 import { StartupTimes } from '@/components/startup-times';
 import { Preferences } from '@/components/preferences';
 import { Monogram, Txt } from '@/components/ui';
@@ -40,6 +41,7 @@ export default function Settings() {
       </Panel>
 
       <RiderSignupSettingsSection />
+      <SupportSettingsSection />
       <MembershipSettingsSection />
 
       <RequestSettingsSection />

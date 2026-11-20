@@ -2,6 +2,9 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { RequestForm } from '@/app/(customer)/request/new';
+import { AccountDisabled } from '@/components/account-disabled';
+import { DangerZone } from '@/components/admin/danger-zone';
+import { SupportSettingsSection } from '@/components/admin/support-settings';
 import { CustomerHomeView } from '@/components/customer-home';
 import { ActiveJobView } from '@/components/rider/active-job';
 import { AdminScreen, DetailBar } from '@/components/kit';
@@ -22,6 +25,8 @@ import type { CustomerStats, MotoRequestDetail, NearbyRider, RequestStatus, Ride
 //   /preview?screen=stats&role=customer|rider&new=1
 //   /preview?screen=request&step=form|dropoff&extras=1
 //   /preview?screen=job&state=accepted|picked_up&receiver=1
+//   /preview?screen=disabled
+//   /preview?screen=danger&role=rider|customer&state=disable|emergency|delete1|delete2|disabled
 
 const RIDERS: NearbyRider[] = [
   sample('r1', 'Sample Rider A', 3, 0.6, 4.8, 12),
@@ -180,6 +185,24 @@ export default function Preview() {
   }>();
   const { t } = useI18n();
   if (screen === 'rider') return <RiderPreview state={(['offline', 'available', 'busy', 'job'] as const).find((s) => s === state) ?? 'available'} />;
+  if (screen === 'disabled') return <AccountDisabled />;
+  if (screen === 'danger') {
+    const step = (['disable', 'emergency', 'delete1', 'delete2'] as const).find((s) => s === state) ?? null;
+    return (
+      <AdminScreen header={<DetailBar title={role === 'customer' ? 'Sample Customer' : 'Sample Rider A'} />} edges={['top', 'bottom']}>
+        {role === 'customer' ? null : <SupportSettingsSection sample="252659740002" />}
+        <DangerZone
+          userId="sample"
+          role={role === 'customer' ? 'customer' : 'rider'}
+          name={role === 'customer' ? 'Sample Customer' : 'Sample Rider A'}
+          disabledAt={state === 'disabled' ? new Date().toISOString() : null}
+          onChanged={noop}
+          onDeleted={noop}
+          startStep={step}
+        />
+      </AdminScreen>
+    );
+  }
   if (screen === 'request') {
     return (
       <RequestForm

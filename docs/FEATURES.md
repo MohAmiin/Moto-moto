@@ -80,6 +80,10 @@ customer and the rider agree the details on a phone call. Pilot: Android, Englis
 
 - **Dashboard (phone):** riders online, delivered today, customers, pending applications; quick actions;
   riders waiting for approval with Approve (confirmed in the row) or Review.
+- **Danger zone** on every rider and customer page: Disable / Enable (reason required), Emergency disable
+  for a rider on a job (cancels it, flags it for review, keeps evidence, tells the customer), and Delete
+  (two steps). Never on admins or yourself; all in the admin log. Disabled people see "Your account is
+  disabled" with the **support number** (admin setting) and a WhatsApp button.
 - **Completion rate** on each rider's page: delivered ÷ accepted over finished jobs (a job cancelled after
   accepting counts as not delivered; jobs in progress aren't counted). Admins only.
 - **Overview, Riders, Customers, Settings** tabs; rider approval (with the phone check when it is on);

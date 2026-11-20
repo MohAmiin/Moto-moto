@@ -33,7 +33,8 @@ const STATUS: Record<RequestStatus, { key: TKey; tone: BadgeTone }> = {
   expired: { key: 'rq.stExpired', tone: 'warning' },
 };
 
-const needsReview = (r: AdminRequestRow) => !!r.customer_disputed_at && !r.dispute_resolved_at;
+// "Didn't arrive" from the customer, or flagged by Jareeye (emergency disable), and not resolved yet.
+const needsReview = (r: AdminRequestRow) => (!!r.customer_disputed_at || !!r.review_flagged_at) && !r.dispute_resolved_at;
 
 /** Every request with its status and times, and the period's figures. Tap one for its audit trail. Updates live. */
 export default function AdminRequests() {

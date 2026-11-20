@@ -1,12 +1,14 @@
 import { Image } from 'expo-image';
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { RefreshControl, StyleSheet, View } from 'react-native';
 
+import { AdminHistory } from '@/components/admin/admin-history';
 import { CodeEntry } from '@/components/admin/code-entry';
+import { DangerZone } from '@/components/admin/danger-zone';
 import { PhoneCorrection } from '@/components/admin/phone-correction';
 import { RiderMembership } from '@/components/admin/rider-membership';
-import { AdminButton, AdminScreen, Badge, DetailBar, EmptyNote, InfoLine, Panel, SectionTitle } from '@/components/kit';
+import { AdminButton, AdminScreen, Badge, DetailBar, EmptyNote, InfoLine, Notice, Panel, SectionTitle } from '@/components/kit';
 import { ConnectionBanner } from '@/components/connection-banner';
 import { RiderAvatar } from '@/components/rider-avatar';
 import { Txt } from '@/components/ui';
@@ -128,6 +130,7 @@ export default function RiderDetail() {
       header={<DetailBar title={app ? name : t('adm.rider')} />}
       refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={theme.textSecondary} />}>
       {failed ? <ConnectionBanner message={t('admin.loadFailed')} onRetry={load} retrying={refreshing} /> : null}
+      {app?.profile?.disabled_at ? <Notice icon="power" tone="danger" title={t('dz.disabledBadge')} body={t('dz.disabledSince', { time: new Date(app.profile.disabled_at).toLocaleString(locale) })} /> : null}
 
       {app === undefined ? (
         <Panel>
@@ -257,26 +260,17 @@ export default function RiderDetail() {
             </>
           ) : null}
 
-          {history && history.length > 0 ? (
-            <>
-              <SectionTitle title={t('rap.history')} />
-              <Panel>
-                {history.map((e, i) => (
-                  <InfoLine
-                    key={e.id}
-                    label={new Date(e.at).toLocaleString(locale, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
-                    value={[
-                      t(e.event === 'rider_approved' ? 'rap.approved' : e.event === 'rider_rejected' ? 'rap.rejected' : 'rap.otherEvent'),
-                      e.actor_kind === 'admin' ? e.admin_name : t('rap.bySystem'),
-                      e.details?.via === 'bulk' ? t('rap.viaBulk') : null,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ')}
-                    last={i === history.length - 1}
-                  />
-                ))}
-              </Panel>
-            </>
+          <AdminHistory events={history} />
+
+          {app.profile ? (
+            <DangerZone
+              userId={app.user_id}
+              role="rider"
+              name={app.profile.full_name}
+              disabledAt={app.profile.disabled_at}
+              onChanged={load}
+              onDeleted={() => router.navigate('/admin/riders')}
+            />
           ) : null}
         </>
       )}

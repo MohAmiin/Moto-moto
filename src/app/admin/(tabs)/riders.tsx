@@ -318,7 +318,9 @@ export default function Riders() {
                 ]
                   .filter(Boolean)
                   .join(' · ')}
-                trailing={<Badge label={t(status.label)} tone={status.tone} />}
+                trailing={
+                  a.profile?.disabled_at ? <Badge label={t('dz.disabledBadge')} tone="danger" /> : <Badge label={t(status.label)} tone={status.tone} />
+                }
                 onPress={() => router.push({ pathname: '/admin/rider/[id]', params: { id: a.user_id } })}
                 last={i === shown.length - 1}
               />

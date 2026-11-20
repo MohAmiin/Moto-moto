@@ -10,7 +10,7 @@ import type { MembershipStatus, NearbyRider, Profile, RiderApplication } from '@
 // security (is_admin()) and the admin-only database functions decide what comes back.
 
 export type Application = RiderApplication & {
-  profile: { full_name: string; phone: string | null; photo_path: string | null; created_at: string } | null;
+  profile: { full_name: string; phone: string | null; photo_path: string | null; created_at: string; disabled_at?: string | null } | null;
 };
 
 /** A row from admin_pin_reset_requests(). */
@@ -30,9 +30,9 @@ export type PinReset = {
 /** What happened after a code was typed in. */
 export type CodeResult = { outcome: string; checks_left: number };
 
-export type CustomerRow = Pick<Profile, 'id' | 'full_name' | 'phone' | 'district' | 'created_at'>;
+export type CustomerRow = Pick<Profile, 'id' | 'full_name' | 'phone' | 'district' | 'created_at' | 'disabled_at'>;
 
-const APPLICATION_SELECT = '*, profile:profiles!rider_applications_user_id_fkey(full_name, phone, photo_path, created_at)';
+const APPLICATION_SELECT = '*, profile:profiles!rider_applications_user_id_fkey(full_name, phone, photo_path, created_at, disabled_at)';
 
 export async function fetchApplications() {
   const { data, error } = await supabase.from('rider_applications').select(APPLICATION_SELECT).order('created_at', { ascending: false });
@@ -208,4 +208,50 @@ export async function fetchLive() {
   const { data, error } = await supabase.rpc('admin_live');
   if (error) throw error;
   return data as LiveData;
+}
+
+// ---------------------------------------------------------------------------------------------------
+// Account controls (20261022000000_account_controls.sql)
+// ---------------------------------------------------------------------------------------------------
+
+/** Disable (reason required) or enable a rider or customer. Refused during an open job or request. */
+export async function setAccountDisabled(userId: string, disabled: boolean, reason: string) {
+  const { error } = await supabase.rpc('admin_set_account_disabled', { p_user_id: userId, p_disabled: disabled, p_reason: reason });
+  if (error) throw error;
+}
+
+/** Disables a rider even mid-job: cancels the job (flagged, evidence kept) and tells the customer. */
+export async function emergencyDisableRider(userId: string, reason: string, phone: string) {
+  const { data, error } = await supabase.rpc('admin_emergency_disable_rider', { p_user_id: userId, p_reason: reason, p_phone: phone });
+  if (error) throw error;
+  return (data as string | null) ?? null;
+}
+
+/** Deletes a rider's or customer's account, as "Delete my account" does. `phone` is typed to confirm. */
+export async function deleteAccount(userId: string, phone: string) {
+  const { error } = await supabase.rpc('admin_delete_account', { p_user_id: userId, p_phone: phone });
+  if (error) throw error;
+}
+
+export async function fetchSupportPhone() {
+  const { data, error } = await supabase.rpc('support_phone');
+  if (error) throw error;
+  return (data as string | null) ?? null;
+}
+
+export async function saveSupportPhone(phone: string) {
+  const { error } = await supabase.rpc('admin_set_support_phone', { p_phone: phone });
+  if (error) throw error;
+}
+
+/** Turns a refusal from the account-control functions into a message key. */
+export function accountControlError(error: unknown): TKey {
+  const m = String((error as { message?: string })?.message ?? error);
+  if (m.includes('open job')) return 'dz.errOpenJob';
+  if (m.includes('open request')) return 'dz.errOpenRequest';
+  if (m.includes('flagged request')) return 'dz.errFlagged';
+  if (m.includes('phone number does not match')) return 'dz.errPhone';
+  if (m.includes('reason is required')) return 'dz.errReason';
+  if (m.includes('admin account') || m.includes('your own account')) return 'dz.errNotAllowed';
+  return 'err.generic';
 }

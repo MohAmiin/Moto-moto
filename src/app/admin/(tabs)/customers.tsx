@@ -27,7 +27,7 @@ export default function Customers() {
     setRefreshing(true);
     const { data, error } = await supabase
       .from('profiles')
-      .select('id, full_name, phone, district, created_at')
+      .select('id, full_name, phone, district, created_at, disabled_at')
       .eq('role', 'customer')
       .order('created_at', { ascending: false })
       .limit(LIMIT);
@@ -76,7 +76,7 @@ export default function Customers() {
               key={c.id}
               leading={<Monogram name={c.full_name || '?'} size={40} radius={20} />}
               title={c.full_name || '—'}
-              subtitle={[formatPhone(c.phone), c.district, t('adm.joined', { date: new Date(c.created_at).toLocaleDateString(locale, { day: 'numeric', month: 'short' }) })]
+              subtitle={[c.disabled_at ? t('dz.disabledBadge') : null, formatPhone(c.phone), c.district, t('adm.joined', { date: new Date(c.created_at).toLocaleDateString(locale, { day: 'numeric', month: 'short' }) })]
                 .filter(Boolean)
                 .join(' · ')}
               onPress={() => router.push({ pathname: '/admin/customer/[id]', params: { id: c.id } })}

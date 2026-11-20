@@ -120,6 +120,7 @@ const EVENT_LABEL: Record<string, string> = {
   receiver_changed: 'Receiver details changed by the customer',
   receiver_removed: 'Receiver details removed by the customer',
   call_pickup_contact: 'Rider tapped Call (pickup contact)',
+  review_flagged: 'Flagged for review by Jareeye',
   pickup_contact_added: 'Pickup contact added by the customer',
   pickup_contact_changed: 'Pickup contact changed by the customer',
   pickup_contact_removed: 'Pickup contact removed by the customer',

@@ -18,6 +18,8 @@ export type Profile = {
   /** While in the future, the driver is on a delivery and hidden from customers. */
   busy_until: string | null;
   created_at: string;
+  /** Set by an admin: the person sees "Your account is disabled" and can do nothing else. */
+  disabled_at?: string | null;
 };
 
 export type RiderApplication = {
@@ -204,6 +206,9 @@ export type AdminRequestRow = {
   dispute_resolved_at: string | null;
   number: number;
   evidence_held: boolean;
+  /** Flagged for review by Jareeye (e.g. emergency disable), with the reason. */
+  review_flagged_at?: string | null;
+  review_reason?: string | null;
 };
 
 /** One row of "Past requests" (my_request_history), for a customer or a rider. */

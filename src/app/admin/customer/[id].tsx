@@ -1,14 +1,16 @@
-import { useLocalSearchParams } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Linking, RefreshControl, StyleSheet, View } from 'react-native';
 
+import { AdminHistory } from '@/components/admin/admin-history';
+import { DangerZone } from '@/components/admin/danger-zone';
 import { PhoneCorrection } from '@/components/admin/phone-correction';
-import { AdminButton, AdminScreen, DetailBar, EmptyNote, InfoLine, Panel, SectionTitle } from '@/components/kit';
+import { AdminButton, AdminScreen, DetailBar, EmptyNote, InfoLine, Notice, Panel, SectionTitle } from '@/components/kit';
 import { ConnectionBanner } from '@/components/connection-banner';
 import { Monogram, Txt } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { useAdminRefresh, usePullToRefresh, type CustomerRow } from '@/lib/admin';
+import { fetchRiderHistory, useAdminRefresh, usePullToRefresh, type CustomerRow, type RiderHistoryEvent } from '@/lib/admin';
 import { telUrl } from '@/lib/call-log';
 import { formatPhone } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
@@ -23,14 +25,17 @@ export default function CustomerDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [customer, setCustomer] = useState<CustomerRow | null>();
   const [usage, setUsage] = useState<Usage | null>(null);
+  // What admins did about this account (disable, enable…); an extra, the page works without it.
+  const [history, setHistory] = useState<RiderHistoryEvent[]>();
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     if (!id) return;
     setRefreshing(true);
+    if (id) fetchRiderHistory(id).then(setHistory, () => {});
     const [p, taps, last, ratings] = await Promise.all([
-      supabase.from('profiles').select('id, full_name, phone, district, created_at').eq('id', id).eq('role', 'customer').maybeSingle(),
+      supabase.from('profiles').select('id, full_name, phone, district, created_at, disabled_at').eq('id', id).eq('role', 'customer').maybeSingle(),
       supabase.from('calls').select('id', { count: 'exact', head: true }).eq('caller_id', id),
       supabase.from('calls').select('created_at').eq('caller_id', id).order('created_at', { ascending: false }).limit(1),
       supabase.from('rider_ratings').select('rider_id', { count: 'exact', head: true }).eq('customer_id', id),
@@ -61,6 +66,7 @@ export default function CustomerDetail() {
       header={<DetailBar title={customer?.full_name || t('admin.customer')} />}
       refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={theme.textSecondary} />}>
       {failed ? <ConnectionBanner message={t('admin.loadFailed')} onRetry={load} retrying={refreshing} /> : null}
+      {customer?.disabled_at ? <Notice icon="power" tone="danger" title={t('dz.disabledBadge')} body={t('dz.disabledSince', { time: new Date(customer.disabled_at).toLocaleString(locale) })} /> : null}
       {customer === undefined ? (
         <Panel>
           <EmptyNote icon="customers" title={t('common.loading')} />
@@ -105,6 +111,16 @@ export default function CustomerDetail() {
               </Panel>
             </>
           ) : null}
+
+          <AdminHistory events={history} />
+          <DangerZone
+            userId={customer.id}
+            role="customer"
+            name={customer.full_name || '—'}
+            disabledAt={customer.disabled_at}
+            onChanged={load}
+            onDeleted={() => router.navigate('/admin/customers')}
+          />
         </>
       )}
     </AdminScreen>
