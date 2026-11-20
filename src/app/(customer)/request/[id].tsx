@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { AdminButton, AdminScreen, DetailBar, EmptyNote, IconButton, Notice, Panel, SectionTitle } from '@/components/kit';
 import { LiveMap, type LiveMapData } from '@/components/live-map';
@@ -8,12 +8,14 @@ import { RiderAvatar } from '@/components/rider-avatar';
 import { LinkButton, Txt } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { useAuth } from '@/lib/auth';
+import { plainText, smsUrl, whatsappUrl } from '@/lib/notify';
 import { callRider } from '@/lib/call';
 import { formatPhone, minutesAway } from '@/lib/format';
 import { useI18n, type TKey } from '@/lib/i18n';
 import {
-  fetchReceiver,
-  type Receiver,
+  fetchContacts,
+  type Contacts,
   cancelMotoRequest,
   clock,
   confirmArrival,
@@ -31,8 +33,8 @@ import type { MotoRequestDetail, NearbyRider } from '@/lib/types';
 
 /** The customer's request, live: searching, no one accepted, rider on the way, delivered (rate), cancelled. */
 export default function RequestScreen() {
-  // `receiver=failed`: the request was sent but the receiver's details couldn't be saved.
-  const { id, receiver } = useLocalSearchParams<{ id: string; receiver?: string }>();
+  // `contacts=failed`: the request was sent but a contact couldn't be saved (`receiver=failed`: older builds).
+  const { id, receiver, contacts } = useLocalSearchParams<{ id: string; receiver?: string; contacts?: string }>();
   const { t } = useI18n();
   const { request, failed, reload } = useMotoRequest(id);
 
@@ -50,7 +52,7 @@ export default function RequestScreen() {
   return (
     <AdminScreen header={<DetailBar title={title} />}>
       {failed ? <Notice icon="offline" title={t('cx.offlineTitle')} body={t('rq.reconnecting')} /> : null}
-      {receiver === 'failed' ? <Notice icon="attention" title={t('rq.receiverFailed')} /> : null}
+      {receiver === 'failed' || contacts === 'failed' ? <Notice icon="attention" title={t('rq.contactsFailed')} /> : null}
       {request === undefined ? (
         <ActivityIndicator style={{ marginTop: Spacing.five }} />
       ) : request === null ? (
@@ -357,34 +359,68 @@ function Stops({ request }: { request: MotoRequestDetail }) {
           “{request.note}”
         </Txt>
       ) : null}
-      <ReceiverLine requestId={request.id} />
+      <ContactsBlock request={request} />
     </Panel>
   );
 }
 
-/** The receiver the customer added, if any. */
-function ReceiverLine({ requestId }: { requestId: string }) {
+/**
+ * The contacts the customer added (pickup contact, receiver). Once a rider has accepted, "Notify receiver"
+ * opens WhatsApp (or the SMS app) with a ready-written message: who is sending, and the rider's name,
+ * number and phone. Free: it's the customer's own WhatsApp/SMS, nothing is sent by Jareeye.
+ */
+function ContactsBlock({ request }: { request: MotoRequestDetail }) {
   const { t } = useI18n();
-  const [loaded, setLoaded] = useState<{ id: string; receiver: Receiver | null } | null>(null);
+  const { profile } = useAuth();
+  const [loaded, setLoaded] = useState<{ id: string; contacts: Contacts } | null>(null);
   useEffect(() => {
     let active = true;
-    fetchReceiver(requestId)
-      .then((r) => {
-        if (active) setLoaded({ id: requestId, receiver: r });
+    const id = request.id;
+    fetchContacts(id)
+      .then((c) => {
+        if (active) setLoaded({ id, contacts: c });
       })
       .catch(() => {});
     return () => {
       active = false;
     };
-  }, [requestId]);
-  const r = loaded?.id === requestId ? loaded.receiver : null;
-  if (!r) return null;
+  }, [request.id]);
+  const c = loaded?.id === request.id ? loaded.contacts : null;
+  if (!c || (!c.pickup && !c.dropoff)) return null;
+  const line = (x: Contacts['pickup']) => [x?.name, formatPhone(x?.phone)].filter(Boolean).join(' · ');
+  const receiverPhone = c.dropoff?.phone ?? null;
+  const canNotify = !!receiverPhone && !!request.rider_name && (request.status === 'accepted' || request.status === 'picked_up');
+  const message = canNotify
+    ? t('rq.notifyText', {
+        name: c.dropoff?.name ? ` ${c.dropoff.name}` : '',
+        sender: profile?.full_name ?? 'Jareeye',
+        rider: request.rider_name ?? '',
+        code: plainText(riderCode(request.rider_number) ?? ''),
+        phone: request.rider_phone ? `+${request.rider_phone.replace(/\D/g, '')}` : '',
+      })
+    : '';
   return (
-    <Txt variant="muted" style={styles.small}>
-      {`${t('rq.receiver')}: ${[r.name, formatPhone(r.phone)].filter(Boolean).join(' · ')}`}
-    </Txt>
+    <>
+      {c.pickup ? (
+        <Txt variant="muted" style={styles.small}>
+          {`${t('rq.pickupContact')}: ${line(c.pickup)}`}
+        </Txt>
+      ) : null}
+      {c.dropoff ? (
+        <Txt variant="muted" style={styles.small}>
+          {`${t('rq.receiver')}: ${line(c.dropoff)}`}
+        </Txt>
+      ) : null}
+      {canNotify ? (
+        <>
+          <AdminButton title={t('rq.notifyReceiver')} kind="dark" icon="phone" onPress={() => Linking.openURL(whatsappUrl(receiverPhone!, message))} />
+          <LinkButton title={t('rq.notifySms')} onPress={() => Linking.openURL(smsUrl(receiverPhone!, message, Platform.OS))} />
+        </>
+      ) : null}
+    </>
   );
 }
+
 
 /** No drop-off, picked up: the customer says when it arrived (the rider's app asks them when the rider stops). */
 function ArrivedNoDropoff({ request, reload }: { request: MotoRequestDetail; reload: () => void }) {

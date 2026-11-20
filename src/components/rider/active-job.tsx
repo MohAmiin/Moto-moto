@@ -12,7 +12,7 @@ import { formatPhone, minutesAway } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { useJobTracker } from '@/lib/job-tracker-context';
 import { type Coords } from '@/lib/location';
-import { dropoffOf, fetchReceiver, kmBetween, logCustomerCall, requestCode, shortKm, type Receiver } from '@/lib/requests';
+import { dropoffOf, fetchContacts, kmBetween, logCustomerCall, requestCode, shortKm, type Contact, type Contacts } from '@/lib/requests';
 import type { MotoRequestDetail } from '@/lib/types';
 import { useAvailability } from '@/lib/rider-availability-context';
 
@@ -29,27 +29,29 @@ export function ActiveJob() {
   const { coords } = useAvailability();
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
-  // The receiver for the current job, kept with the request id it belongs to.
-  const [loaded, setLoaded] = useState<{ id: string; receiver: Receiver | null } | null>(null);
+  // The contacts for the current job, kept with the request id they belong to.
+  const [loaded, setLoaded] = useState<{ id: string; contacts: Contacts } | null>(null);
 
   const picked = request?.status === 'picked_up';
   const open = request?.status === 'accepted' || request?.status === 'picked_up';
 
-  // The receiver (if the customer added one): only shown to the rider while the job is open.
+  // The pickup contact and the receiver (if the customer added them): only shown while the job is open.
   useEffect(() => {
     if (!request?.id || !open) return;
     let active = true;
     const id = request.id;
-    fetchReceiver(id)
-      .then((r) => {
-        if (active) setLoaded({ id, receiver: r });
+    fetchContacts(id)
+      .then((c) => {
+        if (active) setLoaded({ id, contacts: c });
       })
       .catch(() => {});
     return () => {
       active = false;
     };
   }, [request?.id, open]);
-  const receiver = open && loaded && loaded.id === request?.id ? loaded.receiver : null;
+  const contacts = open && loaded && loaded.id === request?.id ? loaded.contacts : null;
+  const receiver = contacts?.dropoff ?? null;
+  const pickupContact = contacts?.pickup ?? null;
 
   if (!request) {
     return (
@@ -84,11 +86,17 @@ export function ActiveJob() {
     Linking.openURL(telUrl(receiver!.phone!));
   }
 
+  function callPickupContact() {
+    logCustomerCall(request!.id, 'pickup');
+    Linking.openURL(telUrl(pickupContact!.phone!));
+  }
+
   return (
     <ActiveJobView
       request={request}
       coords={coords}
       receiver={receiver}
+      pickupContact={pickupContact}
       watching={watching}
       distanceKm={distanceKm}
       autoPicked={autoDone === 'picked_up'}
@@ -98,6 +106,7 @@ export function ActiveJob() {
       onAdvance={advance}
       onCallCustomer={request.customer_phone ? callCustomer : undefined}
       onCallReceiver={receiver?.phone ? callReceiver : undefined}
+      onCallPickupContact={pickupContact?.phone ? callPickupContact : undefined}
     />
   );
 }
@@ -107,6 +116,7 @@ export function ActiveJobView({
   request,
   coords,
   receiver,
+  pickupContact,
   watching,
   distanceKm,
   autoPicked,
@@ -116,10 +126,12 @@ export function ActiveJobView({
   onAdvance,
   onCallCustomer,
   onCallReceiver,
+  onCallPickupContact,
 }: {
   request: MotoRequestDetail;
   coords: Coords | null;
-  receiver: Receiver | null;
+  receiver: Contact | null;
+  pickupContact?: Contact | null;
   watching: boolean;
   distanceKm: number;
   autoPicked: boolean;
@@ -129,6 +141,7 @@ export function ActiveJobView({
   onAdvance: () => void;
   onCallCustomer?: () => void;
   onCallReceiver?: () => void;
+  onCallPickupContact?: () => void;
 }) {
   const theme = useTheme();
   const { t } = useI18n();
@@ -188,6 +201,15 @@ export function ActiveJobView({
         </View>
         {request.note ? <Txt style={styles.note}>“{request.note}”</Txt> : null}
 
+        {/* Before pickup the pickup contact (e.g. the shop) comes first. */}
+        {pickupContact && !picked ? (
+          <Person
+            name={pickupContact.name || formatPhone(pickupContact.phone) || '?'}
+            role={[t('rq.pickupContact'), pickupContact.name && pickupContact.phone ? formatPhone(pickupContact.phone) : null].filter(Boolean).join(' · ')}
+            callLabel={t('rq.callPickupContact')}
+            onCall={onCallPickupContact}
+          />
+        ) : null}
         <Person
           name={request.customer_name || '?'}
           role={t('rq.customer')}
@@ -227,15 +249,18 @@ function Person({ name, role, callLabel, onCall }: { name: string; role: string;
   const theme = useTheme();
   return (
     <View style={[styles.person, { backgroundColor: theme.surfaceMuted }]}>
-      <Monogram name={name} size={38} radius={19} />
-      <View style={{ flex: 1, gap: 1 }}>
-        <Txt style={styles.name} numberOfLines={1}>
-          {name}
-        </Txt>
-        <Txt variant="muted" style={styles.small} numberOfLines={1}>
-          {role}
-        </Txt>
+      <View style={styles.personHead}>
+        <Monogram name={name} size={38} radius={19} />
+        <View style={{ flex: 1, gap: 1 }}>
+          <Txt style={styles.name} numberOfLines={1}>
+            {name}
+          </Txt>
+          <Txt variant="muted" style={styles.small} numberOfLines={1}>
+            {role}
+          </Txt>
+        </View>
       </View>
+      {/* Full width under the name: a big target on the road, and long names aren't cut short. */}
       {onCall ? (
         <Pressable
           accessibilityRole="button"
@@ -269,9 +294,10 @@ const styles = StyleSheet.create({
   dot: { width: 12, height: 12, borderRadius: 6 },
   stopText: { flex: 1, fontSize: 15, lineHeight: 20 },
   note: { fontSize: 14, lineHeight: 20 },
-  person: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 4, borderRadius: Radius.input, padding: Spacing.two + 2 },
+  person: { gap: Spacing.two, borderRadius: Radius.input, padding: Spacing.two + 2 },
+  personHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 4 },
   name: { fontSize: 15, lineHeight: 20, fontWeight: '500' },
-  call: { flexDirection: 'row', alignItems: 'center', gap: 6, borderRadius: Radius.small, paddingHorizontal: 12, minHeight: 40, maxWidth: 170 },
+  call: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: Radius.small, paddingHorizontal: 12, minHeight: 46 },
   callText: { fontSize: 13, lineHeight: 18, fontWeight: '500' },
   gps: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 });

@@ -30,6 +30,8 @@ export type Bundle = {
   /** Older bundles (before 20261020000000_receiver.sql) don't have these. */
   calls_to_receiver?: number;
   receiver?: { name: string | null; phone: string | null; added_at: string; updated_at: string } | null;
+  pickup_contact?: { name: string | null; phone: string | null; added_at: string; updated_at: string } | null;
+  calls_to_pickup_contact?: number;
   calls_from_customer: number;
   stars: number | null;
   timeline: {
@@ -117,6 +119,10 @@ const EVENT_LABEL: Record<string, string> = {
   receiver_added: 'Receiver details added by the customer',
   receiver_changed: 'Receiver details changed by the customer',
   receiver_removed: 'Receiver details removed by the customer',
+  call_pickup_contact: 'Rider tapped Call (pickup contact)',
+  pickup_contact_added: 'Pickup contact added by the customer',
+  pickup_contact_changed: 'Pickup contact changed by the customer',
+  pickup_contact_removed: 'Pickup contact removed by the customer',
   call_rider: 'Customer tapped Call (rider)',
   distance_recorded: 'Distance recorded',
   dispute_resolved: 'Flag resolved by admin',
@@ -232,6 +238,14 @@ export async function buildLetter(lib: PdfLib, b: Bundle, meta: { generatedAt: D
           : '-',
     );
   } else row('Rider', 'None (nobody accepted)');
+  if (b.pickup_contact) {
+    row(
+      'Pickup contact',
+      `${[b.pickup_contact.name, b.pickup_contact.phone ? phone(b.pickup_contact.phone) : null].filter(Boolean).join(', ')} (added by the customer ${eat(b.pickup_contact.added_at)}${
+        b.pickup_contact.updated_at !== b.pickup_contact.added_at ? `, last changed ${eat(b.pickup_contact.updated_at)}` : ''
+      })`,
+    );
+  }
   if (b.receiver) {
     row(
       'Receiver',
@@ -268,7 +282,7 @@ export async function buildLetter(lib: PdfLib, b: Bundle, meta: { generatedAt: D
   );
   row(
     'Calls from the app',
-    `Rider to customer: ${b.calls_from_rider}.${b.calls_to_receiver ? ` Rider to receiver: ${b.calls_to_receiver}.` : ''} Customer to rider: ${b.calls_from_customer}. (Taps on Call; whether the call connected is not known.)`,
+    `Rider to customer: ${b.calls_from_rider}.${b.calls_to_receiver ? ` Rider to receiver: ${b.calls_to_receiver}.` : ''}${b.calls_to_pickup_contact ? ` Rider to pickup contact: ${b.calls_to_pickup_contact}.` : ''} Customer to rider: ${b.calls_from_customer}. (Taps on Call; whether the call connected is not known.)`,
   );
   row('Rating', b.stars ? `${b.stars} of 5` : 'None');
 

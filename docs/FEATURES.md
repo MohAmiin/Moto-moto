@@ -25,6 +25,11 @@ customer and the rider agree the details on a phone call. Pilot: Android, Englis
 - **Request a moto.** Only the pickup is needed (your current position, which you can move on the map).
   A drop-off and a short note are optional. The nearest free riders get the request in two waves (a
   wider circle after a minute); the first to accept takes it. Requests expire if nobody accepts.
+- **Shops and buyers:** "Pick up from" my location or a shop/place; "Drop off at" optional, with "My
+  location" as a quick option. Optional **pickup contact** (e.g. the shop) and **receiver**. Riders are
+  always ranked from the pickup point.
+- **Notify receiver:** after a rider accepts, open WhatsApp or SMS to the receiver with a ready message
+  (who is sending, rider name, JRY number and phone). Sent from your own phone.
 - **Request screen:** a full map with pinch, drag, zoom buttons, "show everything" and my location;
   points are placed by moving the map under a fixed pin. Optional: drop-off, note, and the **receiver's
   name and phone** (Somaliland number check).

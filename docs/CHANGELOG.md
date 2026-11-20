@@ -3,6 +3,21 @@
 Newest first. "Staging" means tested on the staging backend only; nothing here is live until it is
 listed under a release.
 
+## Unreleased — Shops and buyers (staging, November 2026)
+
+Built, not yet published (over-the-air update plus migration `20261021000000_request_contacts.sql`).
+
+- Request screen: "Pick up from" — my location (default) or a shop/place on the map; the drop-off pin
+  step has a "My location" button (a buyer collecting from a shop).
+- Pickup contact (e.g. the shop), with the same rules as the receiver: the rider sees it only during the
+  job, "Call pickup contact" (taps counted), admin page, audit trail and letter, removed with the
+  customer's data unless held as evidence. Receiver and pickup contact now share `request_contacts`;
+  the old receiver functions still work for the app already on phones.
+- "Notify receiver": once a rider accepts, the customer opens WhatsApp (or SMS) to the receiver with a
+  ready message (sender, rider name, JRY number, rider phone). Sent from the customer's own phone; free.
+- Rider job card: each person's Call button full width under their name.
+- Test: riders are ranked from the pickup point, not the requester's position (already the case).
+
 ## Unreleased — Redesign (staging, November 2026)
 
 Over-the-air updates to the staging channel (no new APK). App icon and splash need the next APK (BACKLOG).

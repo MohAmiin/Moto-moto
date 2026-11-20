@@ -276,8 +276,8 @@ export async function confirmArrival(id: string, arrived: boolean) {
 }
 
 /** Logs the rider's Call tap on the customer ("Calls from the app"). Never blocks the call. */
-/** Counts the rider's Call tap: on the customer (default) or on the receiver. */
-export function logCustomerCall(requestId: string, target: 'customer' | 'receiver' = 'customer') {
+/** Counts the rider's Call tap: on the customer (default), the receiver or the pickup contact. */
+export function logCustomerCall(requestId: string, target: 'customer' | 'receiver' | 'pickup' = 'customer') {
   supabase.rpc('log_customer_call', { p_request_id: requestId, p_target: target }).then(({ error }) => {
     if (error) console.warn('log_customer_call failed', error.message);
   });
@@ -426,18 +426,23 @@ export async function fetchAvgAcceptSeconds() {
   return (data as number | null) ?? null;
 }
 
-/** Receiver name and phone (optional) on a request; see 20261020000000_receiver.sql. */
-export type Receiver = { name: string | null; phone: string | null; added_at: string; updated_at: string };
+/** Optional contacts on a request: at the pickup (e.g. the shop) and at the drop-off (the receiver). */
+export type ContactKind = 'pickup' | 'dropoff';
+export type Contact = { kind: ContactKind; name: string | null; phone: string | null; added_at: string; updated_at: string };
+/** The drop-off contact. */
+export type Receiver = Contact;
+export type Contacts = { pickup: Contact | null; dropoff: Contact | null };
 
-/** Sets the receiver on your own open request; both empty removes it. `phone` is the local 9 digits. */
-export async function setRequestReceiver(requestId: string, name: string, phone: string) {
-  const { error } = await supabase.rpc('set_request_receiver', { p_request_id: requestId, p_name: name, p_phone: phone });
+/** Sets one contact on your own open request; both empty removes it. `phone` is the local 9 digits. */
+export async function setRequestContact(requestId: string, kind: ContactKind, name: string, phone: string) {
+  const { error } = await supabase.rpc('set_request_contact', { p_request_id: requestId, p_kind: kind, p_name: name, p_phone: phone });
   if (error) throw error;
 }
 
-/** The receiver, for the customer, the rider during the job, or admins; null for anyone else or none set. */
-export async function fetchReceiver(requestId: string) {
-  const { data, error } = await supabase.rpc('request_receiver', { p_request_id: requestId });
+/** Both contacts, for the customer, the rider during the job, or admins (empty for anyone else). */
+export async function fetchContacts(requestId: string): Promise<Contacts> {
+  const { data, error } = await supabase.rpc('request_contacts', { p_request_id: requestId });
   if (error) throw error;
-  return ((data as Receiver[] | null) ?? [])[0] ?? null;
+  const rows = (data as Contact[] | null) ?? [];
+  return { pickup: rows.find((c) => c.kind === 'pickup') ?? null, dropoff: rows.find((c) => c.kind === 'dropoff') ?? null };
 }

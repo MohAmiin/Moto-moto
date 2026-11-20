@@ -3,6 +3,22 @@
 Why things are the way they are. Newest first. Each entry: the decision, the reason, and what was
 rejected.
 
+## 2026-11-20 — Shops and buyers on one app
+
+**One "customer" for both.** Whoever requests (a shop sending sold goods, or a buyer collecting) is the
+customer; nothing is renamed to "sender". The difference is only where the pickup is: my location, or a
+shop/place on the map.
+
+**Ranking from the pickup.** Waves and the "no one accepted" list already measure from the pickup point;
+a test now locks that in (a requester 5 km away from the shop still gets the riders near the shop).
+
+**Contacts at both ends share one table.** `request_contacts` (kind pickup / drop-off) with the receiver's
+rules; the receiver-only functions stay as wrappers so the app already on phones keeps working.
+
+**Notify receiver from the customer's own phone.** wa.me / SMS links with a ready message: free, no
+gateway, no data sent by Jareeye. Automatic messages from Jareeye (SMS gateway or WhatsApp Business
+Platform) are a separate, planned step.
+
 ## 2026-11-19 — Receiver details and picking places on the map
 
 **Receiver in its own table, read only through a function.** Name and phone go in `request_receivers`

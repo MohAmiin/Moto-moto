@@ -10,8 +10,8 @@ import { formatPhone } from '@/lib/format';
 import { useI18n, type TKey } from '@/lib/i18n';
 import {
   countJobPoints,
-  fetchReceiver,
-  type Receiver,
+  fetchContacts,
+  type Contacts,
   createAuditLetter,
   dropoffOf,
   fetchTimeline,
@@ -43,6 +43,10 @@ const EVENT: Record<string, TKey> = {
   receiver_added: 'au.receiverAdded',
   receiver_changed: 'au.receiverChanged',
   receiver_removed: 'au.receiverRemoved',
+  call_pickup_contact: 'au.callPickupContact',
+  pickup_contact_added: 'au.pickupContactAdded',
+  pickup_contact_changed: 'au.pickupContactChanged',
+  pickup_contact_removed: 'au.pickupContactRemoved',
   call_rider: 'au.callRider',
   distance_recorded: 'au.distance',
   dispute_resolved: 'au.resolved',
@@ -71,7 +75,7 @@ export default function AdminRequest() {
   const { request, reload } = useMotoRequest(id);
   const [events, setEvents] = useState<TimelineEvent[]>();
   const [points, setPoints] = useState<number | null>(null);
-  const [receiver, setReceiver] = useState<Receiver | null>(null);
+  const [contacts, setContacts] = useState<Contacts | null>(null);
   const [busy, setBusy] = useState<'resolve' | 'keep' | 'letter' | null>(null);
   const [message, setMessage] = useState<{ key: TKey; error: boolean } | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -79,10 +83,10 @@ export default function AdminRequest() {
   const loadAudit = useCallback(async () => {
     if (!id) return;
     try {
-      const [list, n, r] = await Promise.all([fetchTimeline(id), countJobPoints(id), fetchReceiver(id).catch(() => null)]);
+      const [list, n, r] = await Promise.all([fetchTimeline(id), countJobPoints(id), fetchContacts(id).catch(() => null)]);
       setEvents(list);
       setPoints(n);
-      setReceiver(r);
+      setContacts(r);
     } catch {
       setEvents([]);
     }
@@ -157,7 +161,8 @@ export default function AdminRequest() {
           value={[request.rider_name, riderCode(request.rider_number), request.rider_phone ? formatPhone(request.rider_phone) : null].filter(Boolean).join(' · ') || '—'}
         />
         {/* Who added it and when is in the timeline below (receiver added / changed). */}
-        <InfoLine label={t('rq.receiver')} value={receiver ? [receiver.name, formatPhone(receiver.phone)].filter(Boolean).join(' · ') : '—'} />
+        <InfoLine label={t('rq.pickupContact')} value={contacts?.pickup ? [contacts.pickup.name, formatPhone(contacts.pickup.phone)].filter(Boolean).join(' · ') : '—'} />
+        <InfoLine label={t('rq.receiver')} value={contacts?.dropoff ? [contacts.dropoff.name, formatPhone(contacts.dropoff.phone)].filter(Boolean).join(' · ') : '—'} />
         <InfoLine label={t('rq.pickup')} value={request.pickup_label || t('au.unnamed')} />
         <InfoLine label={t('rq.dropoff')} value={dropoff ? request.dropoff_label || t('au.unnamed') : t('hist.noDropoff')} />
         <InfoLine

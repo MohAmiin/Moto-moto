@@ -12,7 +12,7 @@ import { useAuth } from '@/lib/auth';
 import { AREA_OPTIONS, isValidNewLocalPhone, normalizeLocalPhone } from '@/lib/format';
 import { useI18n, type TKey } from '@/lib/i18n';
 import { currentLocation, quickLocation, type Coords } from '@/lib/location';
-import { createMotoRequest, kmBetween, requestErrorKey, setRequestReceiver, shortKm } from '@/lib/requests';
+import { createMotoRequest, kmBetween, requestErrorKey, setRequestContact, shortKm } from '@/lib/requests';
 import { inCity } from '@/lib/service-area';
 import { supabase } from '@/lib/supabase';
 
@@ -32,7 +32,7 @@ export default function NewRequest() {
 }
 
 /** The screen itself. `sample` (development preview only): start with this pickup and skip location and the server. */
-export function RequestForm({ sample }: { sample?: { pickup: Coords; step?: Step; extras?: boolean } }) {
+export function RequestForm({ sample }: { sample?: { pickup: Coords; step?: Step; extras?: boolean; shop?: boolean } }) {
   const theme = useTheme();
   const { t } = useI18n();
   const { profile } = useAuth();
@@ -49,6 +49,12 @@ export function RequestForm({ sample }: { sample?: { pickup: Coords; step?: Step
   const [note, setNote] = useState('');
   const [receiverName, setReceiverName] = useState('');
   const [receiverPhone, setReceiverPhone] = useState('');
+  // "Pick up from": my location (a shop sending, or me) or a shop/place on the map (a buyer collecting).
+  const [pickupMode, setPickupMode] = useState<'me' | 'place'>(sample?.shop ? 'place' : 'me');
+  const [pickupName, setPickupName] = useState('');
+  const [pickupPhone, setPickupPhone] = useState('');
+  // The phone's own position, for the "My location" quick buttons.
+  const [mine, setMine] = useState<Coords | null>(sample?.pickup ?? null);
   const [locating, setLocating] = useState(!sample);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<TKey | null>(null);
@@ -80,6 +86,7 @@ export function RequestForm({ sample }: { sample?: { pickup: Coords; step?: Step
     if (isSample) return;
     let active = true;
     const use = (c: Coords) => {
+      setMine(c);
       setPickup((p) => (pickupMoved.current ? p : c));
       setFocus({ n: next(), lat: c.lat, lng: c.lng, zoom: 16 });
     };
@@ -129,6 +136,7 @@ export function RequestForm({ sample }: { sample?: { pickup: Coords; step?: Step
       if (!inCity(center)) return setError('rq.errOutside');
       pickupMoved.current = true;
       setPickup(center);
+      setPickupMode('place');
     } else {
       setDropoff(center);
       setExtras(true);
@@ -139,22 +147,46 @@ export function RequestForm({ sample }: { sample?: { pickup: Coords; step?: Step
 
   const receiverDigits = normalizeLocalPhone(receiverPhone);
   const receiverPhoneBad = receiverPhone.trim() !== '' && !isValidNewLocalPhone(receiverDigits);
+  const pickupDigits = normalizeLocalPhone(pickupPhone);
+  const pickupPhoneBad = pickupPhone.trim() !== '' && !isValidNewLocalPhone(pickupDigits);
+
+  function choosePickup(mode: 'me' | 'place') {
+    setPickupMode(mode);
+    if (mode === 'place') return startPick('pickup');
+    // Back to my own position.
+    pickupMoved.current = false;
+    setPickupName('');
+    setPickupPhone('');
+    if (mine) {
+      setPickup(mine);
+      setFocus({ n: next(), lat: mine.lat, lng: mine.lng, zoom: 16 });
+    }
+  }
+
+  /** Drop-off at my own position (a buyer collecting from a shop). */
+  function dropAtMine() {
+    if (!mine) return;
+    setDropoff(mine);
+    setExtras(true);
+    setError(null);
+    setStep('form');
+  }
 
   async function send() {
     if (!pickup) return setError('rq.needPickup');
-    if (extras && receiverPhoneBad) return setError('rq.receiverPhoneInvalid');
+    if ((extras && receiverPhoneBad) || (pickupMode === 'place' && pickupPhoneBad)) return setError('rq.receiverPhoneInvalid');
     setSending(true);
     setError(null);
     try {
       const id = await createMotoRequest({ pickup, pickupLabel, dropoff: extras ? dropoff : null, dropoffLabel, note: extras ? note : '' });
-      let receiverFailed = false;
-      if (extras && (receiverName.trim() || receiverDigits)) {
-        // The request is already sent; if this fails, the request page says so and the details go on the call.
-        await setRequestReceiver(id, receiverName, receiverDigits).catch(() => {
-          receiverFailed = true;
-        });
-      }
-      router.replace({ pathname: '/request/[id]', params: receiverFailed ? { id, receiver: 'failed' } : { id } });
+      // The request is already sent; if saving a contact fails, the request page says so and the details
+      // go on the call.
+      let contactsFailed = false;
+      const saves: Promise<void>[] = [];
+      if (pickupMode === 'place' && (pickupName.trim() || pickupDigits)) saves.push(setRequestContact(id, 'pickup', pickupName, pickupDigits));
+      if (extras && (receiverName.trim() || receiverDigits)) saves.push(setRequestContact(id, 'dropoff', receiverName, receiverDigits));
+      await Promise.all(saves.map((p) => p.catch(() => (contactsFailed = true))));
+      router.replace({ pathname: '/request/[id]', params: contactsFailed ? { id, contacts: 'failed' } : { id } });
     } catch (e) {
       setError(requestErrorKey(e));
       setSending(false);
@@ -234,6 +266,9 @@ export function RequestForm({ sample }: { sample?: { pickup: Coords; step?: Step
                   disabled={!center}
                   style={styles.big}
                 />
+                {step === 'dropoff' && mine ? (
+                  <AdminButton title={t('rq.myLocation2')} kind="outline" icon="locate" onPress={dropAtMine} />
+                ) : null}
                 <LinkButton title={t('rq.keepIt')} onPress={() => setStep('form')} />
               </>
             ) : (
@@ -241,19 +276,53 @@ export function RequestForm({ sample }: { sample?: { pickup: Coords; step?: Step
                 <Txt style={styles.title} accessibilityRole="header">
                   {t('rq.title')}
                 </Txt>
+                <Txt variant="muted" style={styles.label}>
+                  {t('rq.pickupFrom')}
+                </Txt>
+                <FilterChips
+                  options={[
+                    { id: 'me', label: t('rq.myLocation2') },
+                    { id: 'place', label: t('rq.shopOrPlace') },
+                  ]}
+                  value={pickupMode}
+                  onChange={choosePickup}
+                />
                 <StopRow
                   dot={theme.ink}
                   title={t('rq.pickup')}
-                  value={pickup ? pickupLabel || t('rq.yourLocation') : locating ? t('rq.locating') : t('rq.notSet')}
+                  value={
+                    pickup
+                      ? pickupLabel || (pickupMode === 'place' ? t('rq.pointSet') : t('rq.yourLocation'))
+                      : locating
+                        ? t('rq.locating')
+                        : t('rq.notSet')
+                  }
                   action={pickup ? t('rq.change') : t('rq.set')}
                   onPress={() => startPick('pickup')}
                 />
+                {pickupMode === 'place' ? (
+                  <>
+                    <TextField
+                      label={t('rq.pickupContactName')}
+                      value={pickupName}
+                      onChangeText={(v) => setPickupName(v.slice(0, NAME_MAX))}
+                      maxLength={NAME_MAX}
+                    />
+                    <PhoneTextField
+                      label={t('rq.pickupContactPhone')}
+                      value={pickupPhone}
+                      onChangeText={setPickupPhone}
+                      error={pickupPhoneBad ? t('rq.receiverPhoneInvalid') : undefined}
+                      help={t('rq.pickupContactHint')}
+                    />
+                  </>
+                ) : null}
 
                 {extras ? (
                   <>
                     <StopRow
                       dot={theme.primary}
-                      title={t('rq.dropoffOptional')}
+                      title={`${t('rq.dropAt')} · ${t('rq.dropoffOptional')}`}
                       value={dropoff ? [dropoffLabel || t('rq.pointSet'), trip ? t('rq.tripKm', { d: trip }) : null].filter(Boolean).join(' · ') : t('rq.notSet')}
                       action={dropoff ? t('rq.change') : t('rq.set')}
                       onPress={() => startPick('dropoff')}

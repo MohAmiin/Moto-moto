@@ -183,7 +183,7 @@ export default function Preview() {
   if (screen === 'request') {
     return (
       <RequestForm
-        sample={{ pickup: { lat: 9.56, lng: 44.065 }, step: state === 'dropoff' ? 'dropoff' : 'form', extras: !!all || state === 'extras' }}
+        sample={{ pickup: { lat: 9.56, lng: 44.065 }, step: state === 'dropoff' ? 'dropoff' : 'form', extras: !!all || state === 'extras', shop: state === 'shop' }}
       />
     );
   }
@@ -194,7 +194,8 @@ export default function Preview() {
         <ActiveJobView
           request={job}
           coords={{ lat: 9.5655, lng: 44.059 }}
-          receiver={empty ? null : { name: 'Sample Receiver', phone: '252630000002', added_at: '', updated_at: '' }}
+          receiver={empty ? null : { kind: 'dropoff', name: 'Sample Receiver', phone: '252630000002', added_at: '', updated_at: '' }}
+          pickupContact={empty ? null : { kind: 'pickup', name: 'Sample Shop', phone: '252630000003', added_at: '', updated_at: '' }}
           watching
           distanceKm={0.4}
           autoPicked={false}
@@ -204,6 +205,7 @@ export default function Preview() {
           onAdvance={noop}
           onCallCustomer={noop}
           onCallReceiver={empty ? undefined : noop}
+          onCallPickupContact={empty ? undefined : noop}
         />
       </AdminScreen>
     );
