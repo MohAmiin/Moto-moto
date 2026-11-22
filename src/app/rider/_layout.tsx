@@ -54,6 +54,7 @@ export default function RiderLayout() {
         />
         {/* Opened from Home and Account, not a tab. */}
         <Tabs.Screen name="stats" options={{ href: null }} />
+        <Tabs.Screen name="membership" options={{ href: null }} />
       </Tabs>
       {/* A request offered to this rider, and "Picked up? / Delivered?", show over any tab. */}
       <IncomingRequest />

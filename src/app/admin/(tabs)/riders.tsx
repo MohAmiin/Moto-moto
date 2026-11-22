@@ -24,12 +24,22 @@ import {
 } from '@/lib/admin';
 import { formatPhone } from '@/lib/format';
 import { useI18n, type TKey } from '@/lib/i18n';
-import { MEMBERSHIP_LOOK, fetchMembershipSettings, fetchMemberships, needsPayment } from '@/lib/membership';
+import { MEMBERSHIP_LOOK, fetchMembershipSettings, fetchMemberships, planName } from '@/lib/membership';
 import { fetchRequirePhoneCheck, riderCode } from '@/lib/rider';
 import type { Membership } from '@/lib/types';
 
-// "expiring" and "renew" (expired or unpaid) only appear while paid membership is on.
-const FILTERS = ['all', 'pending', 'approved', 'online', 'expiring', 'renew', 'rejected'] as const;
+// Membership lists only appear while paid membership is on: ending within 7 days, ended, never paid.
+const FILTERS = ['all', 'pending', 'approved', 'online', 'week', 'expired', 'unpaid', 'rejected'] as const;
+const MEMBERSHIP_FILTERS: readonly string[] = ['week', 'expired', 'unpaid'];
+// Older links from the overview.
+const LEGACY_FILTER: Record<string, string> = { expiring: 'week', renew: 'expired' };
+const WEEK_MS = 7 * 86_400_000;
+
+/** Paid time that runs out within the next 7 days (not already ended, not in the free period). */
+function endsThisWeek(m: Membership | undefined, now: number) {
+  if (!m?.expires_at || (m.status !== 'active' && m.status !== 'expiring')) return false;
+  return new Date(m.expires_at).getTime() <= now + WEEK_MS;
+}
 type Filter = (typeof FILTERS)[number];
 
 const REASON: Record<NonNullable<BulkApproveResult['reason']>, TKey> = {
@@ -48,9 +58,12 @@ const STATUS: Record<Application['status'], { label: TKey; tone: BadgeTone }> = 
 
 export default function Riders() {
   const theme = useTheme();
-  const { t } = useI18n();
+  const { t, language, locale } = useI18n();
   const params = useLocalSearchParams<{ filter?: string }>();
-  const asFilter = (f: string | undefined): Filter | null => (f && (FILTERS as readonly string[]).includes(f) ? (f as Filter) : null);
+  const asFilter = (raw: string | undefined): Filter | null => {
+    const f = raw ? (LEGACY_FILTER[raw] ?? raw) : raw;
+    return f && (FILTERS as readonly string[]).includes(f) ? (f as Filter) : null;
+  };
   const [filter, setFilter] = useState<Filter>(asFilter(params.filter) ?? 'all');
   // Overview links here with a filter, e.g. pending approvals; a new link switches to it.
   const [linked, setLinked] = useState(params.filter);
@@ -64,6 +77,8 @@ export default function Riders() {
   const [online, setOnline] = useState<Map<string, OnlineRider>>(new Map());
   const [memberships, setMemberships] = useState<Map<string, Membership>>(new Map());
   const [required, setRequired] = useState(false);
+  // When the memberships were loaded: "ends this week" is counted from then (not read while rendering).
+  const [loadedAt, setLoadedAt] = useState(0);
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   // Bulk approval (Pending only): ticked riders, the in-page confirmation, and the last result.
@@ -87,6 +102,7 @@ export default function Riders() {
       setApps(a);
       setOnline(new Map(o.map((r) => [r.id, r])));
       setMemberships(m);
+      setLoadedAt(Date.now());
       setRequired(settings?.required ?? false);
       setFailed(false);
     } catch {
@@ -107,12 +123,13 @@ export default function Riders() {
       approved: list.filter((a) => a.status === 'approved').length,
       rejected: list.filter((a) => a.status === 'rejected').length,
       online: list.filter((a) => online.has(a.user_id)).length,
-      expiring: list.filter((a) => a.status === 'approved' && memberships.get(a.user_id)?.status === 'expiring').length,
-      renew: list.filter((a) => a.status === 'approved' && needsPayment(memberships.get(a.user_id)?.status)).length,
+      week: list.filter((a) => a.status === 'approved' && endsThisWeek(memberships.get(a.user_id), loadedAt)).length,
+      expired: list.filter((a) => a.status === 'approved' && memberships.get(a.user_id)?.status === 'expired').length,
+      unpaid: list.filter((a) => a.status === 'approved' && memberships.get(a.user_id)?.status === 'unpaid').length,
     } satisfies Record<Filter, number>;
-  }, [apps, online, memberships]);
+  }, [apps, online, memberships, loadedAt]);
   // Membership filters only while paid membership is on.
-  const filters = FILTERS.filter((f) => required || (f !== 'expiring' && f !== 'renew'));
+  const filters = FILTERS.filter((f) => required || !MEMBERSHIP_FILTERS.includes(f));
   const activeFilter: Filter = filters.includes(filter) ? filter : 'all';
 
   const shown = useMemo(() => {
@@ -120,8 +137,8 @@ export default function Riders() {
     return (apps ?? []).filter((a) => {
       const m = memberships.get(a.user_id)?.status;
       if (activeFilter === 'online' && !online.has(a.user_id)) return false;
-      if (activeFilter === 'expiring' && !(a.status === 'approved' && m === 'expiring')) return false;
-      if (activeFilter === 'renew' && !(a.status === 'approved' && needsPayment(m))) return false;
+      if (activeFilter === 'week' && !(a.status === 'approved' && endsThisWeek(memberships.get(a.user_id), loadedAt))) return false;
+      if ((activeFilter === 'expired' || activeFilter === 'unpaid') && !(a.status === 'approved' && m === activeFilter)) return false;
       if (['pending', 'approved', 'rejected'].includes(activeFilter) && a.status !== activeFilter) return false;
       if (!q) return true;
       return (
@@ -130,7 +147,7 @@ export default function Riders() {
         matchesRiderNumber(a.rider_number, query)
       );
     });
-  }, [apps, activeFilter, query, online, memberships]);
+  }, [apps, activeFilter, query, online, memberships, loadedAt]);
 
   // Who can be ticked: pending riders, and while the phone check is on, only those with a confirmed number.
   const selectable = (a: Application) => a.status === 'pending' && (!phoneCheck || phoneConfirmed(a));
@@ -187,8 +204,9 @@ export default function Riders() {
     approved: 'admin.approved',
     rejected: 'admin.rejected',
     online: 'adm.reportingOnline',
-    expiring: 'mem.expiring',
-    renew: 'mem.filterRenew',
+    week: 'mem.filterWeek',
+    expired: 'mem.expired',
+    unpaid: 'mem.filterUnpaid',
   };
 
   return (
@@ -314,6 +332,12 @@ export default function Riders() {
                   code,
                   formatPhone(a.profile?.phone),
                   live ? t(onlineLabel(live).label) : null,
+                  // Membership lists: the last plan and when the paid time ends or ended.
+                  m?.expires_at
+                    ? [planName(m, language), t(m.status === 'expired' ? 'mem.endedShort' : 'mem.untilShort', { date: new Date(m.expires_at).toLocaleDateString(locale, { day: 'numeric', month: 'short' }) })]
+                        .filter(Boolean)
+                        .join(' ')
+                    : null,
                   bulk && phoneCheck && !phoneConfirmed(a) ? t('rap.reasonPhone') : null,
                 ]
                   .filter(Boolean)

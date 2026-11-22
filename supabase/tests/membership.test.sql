@@ -238,7 +238,8 @@ begin
   select * into r from my_membership();
   perform pg_temp.eq(r.status, 'active', 'rider sees own status');
   perform pg_temp.eq(r.instructions, 'Pay by EVC', 'rider sees payment instructions');
-  perform pg_temp.eq(r.price_usd, 10.00, 'rider sees the price');
+  -- Since 20261023000000_membership_plans.sql the old app gets the Monthly plan's price here.
+  perform pg_temp.eq(r.price_usd, 6.00, 'rider sees the price');
   perform pg_temp.act_as(admin_id);
   perform pg_temp.eq((select count(*)::int from admin_rider_memberships()), 4, 'admin lists every rider application');
   perform pg_temp.eq((select count(*)::int from admin_membership_history(late)), 2, 'history has both payments');

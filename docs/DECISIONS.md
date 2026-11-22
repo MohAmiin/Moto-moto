@@ -3,6 +3,29 @@
 Why things are the way they are. Newest first. Each entry: the decision, the reason, and what was
 rejected.
 
+## 2026-11-22 — Membership plans (phase A)
+
+**Plans are data, not code.** Names, lengths and prices live in `membership_plans` and are edited in
+Settings, so a price change needs no app update. Payments keep the plan's name and length as they were.
+Rejected: fixed 30 days with one price (couldn't sell a week).
+
+**"Paid until" adds to the current end.** Paying early never loses time; the end is the later of now
+and the current end, plus the plan × how many.
+
+**Daily waits for in-app payment.** Confirming $0.40 by hand every day doesn't scale and a statement
+fee could exceed it; the database refuses to put a plan marked `needs_gateway` on sale until
+`gateway_ready` is set (phase C).
+
+**A dated free period replaces the automatic 30 days' grace.** The launch date isn't known yet; a date
+the admin sets is clearer than "30 days from whenever the switch is turned on". The old settings call
+(used by the app version already on phones) still works as before until the update reaches them.
+
+**Reminders are tied to the end date.** One of each kind per end date, so a renewal starts fresh
+reminders and a retry never sends twice. During the free period the end is the free period's end.
+
+**Expired riders on a job finish it.** They get no new offers as soon as their time ends and are taken
+offline when the job is done, so a delivery is never stranded.
+
 ## 2026-11-21 — Admin account controls
 
 **Disable before delete.** Disabling is reversible and keeps the account for appeals; Delete is the second,

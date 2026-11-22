@@ -79,6 +79,37 @@ export type Membership = {
   expires_at: string | null;
   /** Whole days left, rounded up; null without a membership. */
   days_left: number | null;
+  /** The plan of the latest payment (20261023000000_membership_plans.sql); null before any. */
+  plan_name_en?: string | null;
+  plan_name_so?: string | null;
+};
+
+/** A plan riders can buy (membership_plans). Riders only read the ones on sale. */
+export type MembershipPlan = {
+  id: string;
+  code: string;
+  name_en: string;
+  name_so: string;
+  duration_hours: number;
+  price_usd: number;
+  active: boolean;
+  /** Only sold with in-app payment, which doesn't exist yet: can't be turned on. */
+  needs_gateway: boolean;
+  sort: number;
+};
+
+/** A row from my_membership_payments(): the rider's own payments. */
+export type MyMembershipPayment = {
+  id: string;
+  kind: 'payment' | 'grace';
+  amount_usd: number;
+  method: string | null;
+  plan_name_en: string | null;
+  plan_name_so: string | null;
+  periods: number;
+  confirmed_at: string;
+  period_start: string;
+  period_end: string;
 };
 
 export type MembershipSettings = {
@@ -86,6 +117,8 @@ export type MembershipSettings = {
   price_usd: number | null;
   instructions: string | null;
   first_enabled_at: string | null;
+  /** The launch free period's end; null for none. */
+  free_until: string | null;
   updated_at: string;
 };
 
@@ -103,6 +136,10 @@ export type MembershipPayment = {
   previous_expires_at: string | null;
   period_start: string;
   period_end: string;
+  plan_name_en?: string | null;
+  plan_name_so?: string | null;
+  periods?: number;
+  source?: 'manual' | 'statement' | 'gateway';
 };
 
 /** Request a moto (20261012000000_moto_requests.sql). */

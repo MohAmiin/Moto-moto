@@ -74,7 +74,11 @@ customer and the rider agree the details on a phone call. Pilot: Android, Englis
   there is no GPS).
 - **My stats:** deliveries, distance travelled, different customers, calls from the app (taps on Call),
   average rating. **Past requests** list.
-- **Membership** (paid access) exists but is switched off for the pilot.
+- **Membership** (paid access, switched off for the pilot): a Membership screen with where the rider
+  stands (free for now, free until a date, paid until a date, ended), the plans on sale with prices
+  (Weekly $2.00, Monthly $6.00; Daily later), how to pay, and their own payments; reminders 3 days and
+  1 day before the end (6 hours for Daily) and when it ends. When it ends they can't go online and are
+  taken offline (after finishing a job).
 
 ## Admins
 
@@ -105,7 +109,9 @@ customer and the rider agree the details on a phone call. Pilot: Android, Englis
   people, pickup/drop-off, timeline, distance, the customer's answer, calls from the app, and a route
   drawing when GPS points still exist.
 - **Settings:** require phone check for riders, request waves (radii, riders per wave, timings), smart pickup/delivery timings, how long
-  job GPS points are kept, membership.
+  job GPS points are kept, membership (switch, launch free period date, payment instructions) and
+  **membership plans** (names in English and Somali, length, price, on sale; Daily locked until in-app
+  payment). Rider pages confirm a payment by plan × 1–4. Riders lists: Ends this week, Expired, Never paid.
 
 ## Performance
 

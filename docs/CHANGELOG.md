@@ -3,6 +3,32 @@
 Newest first. "Staging" means tested on the staging backend only; nothing here is live until it is
 listed under a release.
 
+## Unreleased — Membership plans, phase A (not yet on staging, November 2026)
+
+Built and tested locally; waiting for approval to apply migration `20261023000000_membership_plans.sql`
+to staging and publish an over-the-air update (no new APK).
+
+- Several plans, each set by an admin in Settings → Membership plans: name in English and Somali,
+  length in days, price, on sale or off. Every change is in the admin log. Starting plans: Daily $0.40
+  (off: it can only go on sale once in-app payment exists), Weekly $2.00, Monthly $6.00.
+- Confirming a payment on a rider's page: choose the plan and how many (1–4 ×); the amount fills in with
+  the price. The new end date is the later of now and the current end, plus the plan's length × how many
+  ("paid until"; buying early adds to it). The plan is kept on the payment. The old app's "Renew 30
+  days" still works as one Monthly.
+- Launch free period: a date in Settings (empty for now). Until the end of that day (Hargeisa time) every
+  rider counts as free; afterwards riders without paid time are blocked. No automatic 30 days' grace any
+  more.
+- Rider **Membership** screen (Home → Membership, Account → Membership, or a reminder): free for now /
+  free until a date / paid until a date and time / ended, the plans on sale with prices, how to pay, and
+  their own payments. English and Somali.
+- Reminders by push (English and Somali): 3 days and 1 day before the end (6 hours for a Daily plan), and
+  once when it ends; each once per end date. Opens the Membership screen.
+- Every 5 minutes, riders whose membership has ended are taken offline, except during a job (they finish
+  it; they already get no new offers).
+- Admin Riders lists: **Ends this week**, **Expired**, **Never paid** (while paid membership is on),
+  with the last plan and the end date on each row. The dashboard's "Memberships to renew" opens the right
+  list.
+
 ## Unreleased — Admin account controls (staging, November 2026)
 
 Published to staging 20 Nov (23:59, update bd56c3e1): migration `20261022000000_account_controls.sql`

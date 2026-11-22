@@ -4,6 +4,9 @@ import { useState } from 'react';
 import { RequestForm } from '@/app/(customer)/request/new';
 import { AccountDisabled } from '@/components/account-disabled';
 import { DangerZone } from '@/components/admin/danger-zone';
+import { MembershipSettingsSection } from '@/components/admin/membership-settings';
+import { RiderMembership } from '@/components/admin/rider-membership';
+import { MembershipView } from '@/components/rider/membership-view';
 import { SupportSettingsSection } from '@/components/admin/support-settings';
 import { CustomerHomeView } from '@/components/customer-home';
 import { ActiveJobView } from '@/components/rider/active-job';
@@ -14,7 +17,17 @@ import { useI18n } from '@/lib/i18n';
 import { MyStatsView } from '@/components/my-stats';
 import { RiderHomeView, type RiderState } from '@/components/rider-home';
 import type { StatsPeriod } from '@/lib/requests';
-import type { CustomerStats, MotoRequestDetail, NearbyRider, RequestStatus, RiderStats } from '@/lib/types';
+import type { MyMembership } from '@/lib/membership';
+import type {
+  CustomerStats,
+  MembershipPayment,
+  MembershipPlan,
+  MotoRequestDetail,
+  MyMembershipPayment,
+  NearbyRider,
+  RequestStatus,
+  RiderStats,
+} from '@/lib/types';
 
 // Development only (guarded by __DEV__ in app/_layout.tsx): screens with made-up sample data, so the
 // redesign can be checked and screenshotted without signing in as real people or creating requests.
@@ -27,6 +40,51 @@ import type { CustomerStats, MotoRequestDetail, NearbyRider, RequestStatus, Ride
 //   /preview?screen=job&state=accepted|picked_up&receiver=1
 //   /preview?screen=disabled
 //   /preview?screen=danger&role=rider|customer&state=disable|emergency|delete1|delete2|disabled
+//   /preview?screen=membership&state=off|free|active|expiring|expired|unpaid
+//   /preview?screen=memadmin&state=settings|edit|rider
+
+// Membership samples (module constants, so their identity is stable between renders).
+const HOUR = 3_600_000;
+const NOW = Date.now();
+const PLANS: MembershipPlan[] = [
+  { id: 'p1', code: 'daily', name_en: 'Daily', name_so: 'Maalinle', duration_hours: 24, price_usd: 0.4, active: false, needs_gateway: true, sort: 1 },
+  { id: 'p2', code: 'weekly', name_en: 'Weekly', name_so: 'Toddobaadle', duration_hours: 168, price_usd: 2, active: true, needs_gateway: false, sort: 2 },
+  { id: 'p3', code: 'monthly', name_en: 'Monthly', name_so: 'Bille', duration_hours: 720, price_usd: 6, active: true, needs_gateway: false, sort: 3 },
+];
+const PLANS_ON_SALE = PLANS.filter((p) => p.active);
+const INSTRUCTIONS = 'Pay to ZAAD merchant 000000 (sample). Write your JRY number. Questions: call the Jareeye office.';
+const MY_PAYMENTS: MyMembershipPayment[] = [
+  { id: 'm2', kind: 'payment', amount_usd: 6, method: 'zaad', plan_name_en: 'Monthly', plan_name_so: 'Bille', periods: 1, confirmed_at: new Date(NOW - 2 * 24 * HOUR).toISOString(), period_start: new Date(NOW + 12 * 24 * HOUR).toISOString(), period_end: new Date(NOW + 42 * 24 * HOUR).toISOString() },
+  { id: 'm1', kind: 'payment', amount_usd: 4, method: 'edahab', plan_name_en: 'Weekly', plan_name_so: 'Toddobaadle', periods: 2, confirmed_at: new Date(NOW - 2 * 24 * HOUR - HOUR).toISOString(), period_start: new Date(NOW - 2 * 24 * HOUR).toISOString(), period_end: new Date(NOW + 12 * 24 * HOUR).toISOString() },
+];
+function myMembership(state: string): MyMembership {
+  const base = { price_usd: 6, instructions: INSTRUCTIONS, required: true, free_until: null, plan_name_en: 'Monthly', plan_name_so: 'Bille' };
+  switch (state) {
+    case 'off':
+      return { ...base, status: 'free', expires_at: null, days_left: null, required: false, plan_name_en: null, plan_name_so: null };
+    case 'free':
+      return { ...base, status: 'free', expires_at: null, days_left: null, free_until: new Date(NOW + 40 * 24 * HOUR).toISOString(), plan_name_en: null, plan_name_so: null };
+    case 'expiring':
+      return { ...base, status: 'expiring', expires_at: new Date(NOW + 2 * 24 * HOUR).toISOString(), days_left: 2, plan_name_en: 'Weekly', plan_name_so: 'Toddobaadle' };
+    case 'expired':
+      return { ...base, status: 'expired', expires_at: new Date(NOW - 5 * HOUR).toISOString(), days_left: 0 };
+    case 'unpaid':
+      return { ...base, status: 'unpaid', expires_at: null, days_left: null, plan_name_en: null, plan_name_so: null };
+    default:
+      return { ...base, status: 'active', expires_at: new Date(NOW + 42 * 24 * HOUR).toISOString(), days_left: 42 };
+  }
+}
+const ADMIN_SETTINGS = { required: true, price_usd: 1, instructions: INSTRUCTIONS, first_enabled_at: null, free_until: null, updated_at: new Date(NOW).toISOString() };
+const ADMIN_SAMPLE = { settings: ADMIN_SETTINGS, plans: PLANS };
+const ADMIN_SAMPLE_EDIT = { settings: ADMIN_SETTINGS, plans: PLANS, editing: 'p1' };
+const ADMIN_HISTORY: MembershipPayment[] = [
+  { id: 'h1', kind: 'payment', amount_usd: 4, method: 'zaad', reference: 'ZD123456', received_into: null, confirmed_at: new Date(NOW - 3 * 24 * HOUR).toISOString(), confirmed_by_name: 'Sample Admin', previous_expires_at: null, period_start: new Date(NOW - 3 * 24 * HOUR).toISOString(), period_end: new Date(NOW + 11 * 24 * HOUR).toISOString(), plan_name_en: 'Weekly', plan_name_so: 'Toddobaadle', periods: 2, source: 'manual' },
+];
+const RIDER_SAMPLE = {
+  membership: { status: 'active' as const, expires_at: new Date(NOW + 11 * 24 * HOUR).toISOString(), days_left: 11, plan_name_en: 'Weekly', plan_name_so: 'Toddobaadle' },
+  history: ADMIN_HISTORY,
+  plans: PLANS_ON_SALE,
+};
 
 const RIDERS: NearbyRider[] = [
   sample('r1', 'Sample Rider A', 3, 0.6, 4.8, 12),
@@ -161,6 +219,7 @@ function RiderPreview({ state }: { state: RiderState }) {
       onDeliveries={noop}
       onStats={noop}
       onAccount={noop}
+      onMembership={noop}
     />
   );
 }
@@ -186,6 +245,20 @@ export default function Preview() {
   const { t } = useI18n();
   if (screen === 'rider') return <RiderPreview state={(['offline', 'available', 'busy', 'job'] as const).find((s) => s === state) ?? 'available'} />;
   if (screen === 'disabled') return <AccountDisabled />;
+  if (screen === 'membership') {
+    return (
+      <AdminScreen header={<DetailBar title={t('mem.sectionTitle')} />} edges={['top', 'bottom']}>
+        <MembershipView membership={myMembership(state)} plans={PLANS_ON_SALE} payments={state === 'active' ? MY_PAYMENTS : []} />
+      </AdminScreen>
+    );
+  }
+  if (screen === 'memadmin') {
+    return (
+      <AdminScreen header={<DetailBar title={state === 'rider' ? 'Sample Rider A' : t('adm.settings')} />} edges={['top', 'bottom']}>
+        {state === 'rider' ? <RiderMembership userId="sample" sample={RIDER_SAMPLE} /> : <MembershipSettingsSection sample={state === 'edit' ? ADMIN_SAMPLE_EDIT : ADMIN_SAMPLE} />}
+      </AdminScreen>
+    );
+  }
   if (screen === 'danger') {
     const step = (['disable', 'emergency', 'delete1', 'delete2'] as const).find((s) => s === state) ?? null;
     return (

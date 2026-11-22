@@ -128,7 +128,7 @@ export default function Overview() {
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   // Riders whose membership needs renewing (expiring, expired or unpaid); null while paid membership is off.
-  const [renew, setRenew] = useState<{ user_id: string; due: boolean }[] | null>(null);
+  const [renew, setRenew] = useState<{ user_id: string; due: boolean; expired: boolean }[] | null>(null);
 
   const load = useCallback(async () => {
     setRefreshing(true);
@@ -148,7 +148,7 @@ export default function Overview() {
     // Memberships are an extra: a failure here leaves the rest of the overview alone.
     Promise.all([fetchMembershipSettings(), fetchMemberships()])
       .then(([settings, all]) =>
-        setRenew(settings?.required ? [...all.entries()].filter(([, m]) => m.status === 'expiring' || needsPayment(m.status)).map(([user_id, m]) => ({ user_id, due: needsPayment(m.status) })) : null),
+        setRenew(settings?.required ? [...all.entries()].filter(([, m]) => m.status === 'expiring' || needsPayment(m.status)).map(([user_id, m]) => ({ user_id, due: needsPayment(m.status), expired: m.status === 'expired' })) : null),
       )
       .catch(() => {});
     // A failed refresh keeps what was already on screen; a figure that never loaded shows as failed.
@@ -266,7 +266,7 @@ export default function Overview() {
                     ? names(renewList.map((m) => (apps ?? []).find((x) => x.user_id === m.user_id)?.profile?.full_name))
                     : t('adm.noneWaiting')
                 }
-                onPress={() => router.navigate({ pathname: '/admin/riders', params: { filter: renewList.some((m) => m.due) ? 'renew' : 'expiring' } })}
+                onPress={() => router.navigate({ pathname: '/admin/riders', params: { filter: renewList.some((m) => m.expired) ? 'expired' : renewList.some((m) => m.due) ? 'unpaid' : 'week' } })}
                 last
               />
             ) : null}

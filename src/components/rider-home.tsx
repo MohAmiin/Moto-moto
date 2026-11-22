@@ -33,7 +33,7 @@ export type RiderHomeProps = {
   callsToday: number | null | undefined;
   /** "4.8" or "New"; null = failed, undefined = loading. */
   rating: string | null | undefined;
-  /** "Active", "Expires soon"… when paid membership is on. */
+  /** "Free", "Active", "Expires soon"… on the Membership row. */
   membership?: { label: string; tone: 'success' | 'warning' | 'muted' } | null;
   /** The active job card, shown first. */
   job?: ReactNode;
@@ -46,6 +46,7 @@ export type RiderHomeProps = {
   onDeliveries: () => void;
   onStats: () => void;
   onAccount: () => void;
+  onMembership: () => void;
 };
 
 const PRESENCE: Record<RiderState, Presence> = { offline: 'offline', available: 'online', busy: 'busy', job: 'job' };
@@ -129,7 +130,7 @@ export function RiderHomeView(p: RiderHomeProps) {
       <Panel padded={false}>
         <MenuRow icon="stats" title={t('st.title')} onPress={p.onStats} />
         <MenuRow icon="history" title={t('rx.myDeliveries')} onPress={p.onDeliveries} />
-        {p.membership ? <MenuRow icon="membership" title={t('rx.membership')} badge={p.membership} onPress={p.onAccount} /> : null}
+        <MenuRow icon="membership" title={t('rx.membership')} badge={p.membership} onPress={p.onMembership} />
         <MenuRow icon="person" title={t('rx.profileDocs')} onPress={p.onAccount} last />
       </Panel>
     </AdminScreen>

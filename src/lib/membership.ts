@@ -4,10 +4,13 @@ import { useCallback, useState } from 'react';
 import type { BadgeTone } from '@/components/kit';
 import type { TKey } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
-import type { Membership, MembershipPayment, MembershipSettings, MembershipStatus } from '@/lib/types';
+import type { Membership, MembershipPayment, MembershipPlan, MembershipSettings, MembershipStatus, MyMembershipPayment } from '@/lib/types';
+
+export { dayEat, endOfDayEat, planLength, planName } from '@/lib/membership-plans';
 
 // Rider memberships. The database decides everything with its own clock (membership_status_of); the app
-// only shows it. See supabase/migrations/20261010000000_rider_membership.sql.
+// only shows it. See supabase/migrations/20261010000000_rider_membership.sql and
+// 20261023000000_membership_plans.sql (plans, free period, reminders).
 
 export const MEMBERSHIP_LOOK: Record<MembershipStatus, { label: TKey; tone: BadgeTone }> = {
   free: { label: 'mem.free', tone: 'neutral' },
@@ -20,7 +23,14 @@ export const MEMBERSHIP_LOOK: Record<MembershipStatus, { label: TKey; tone: Badg
 /** Expired or never paid: can't go online while the switch is on. */
 export const needsPayment = (s: MembershipStatus | undefined) => s === 'expired' || s === 'unpaid';
 
-export type MyMembership = Membership & { price_usd: number | null; instructions: string | null };
+export type MyMembership = Membership & {
+  price_usd: number | null;
+  instructions: string | null;
+  /** Whether paid membership is switched on (missing before the plans migration). */
+  required?: boolean;
+  /** The free period's end while it runs, else null. */
+  free_until?: string | null;
+};
 
 /** The signed-in rider's membership, refreshed on focus and every minute. undefined while loading, null if it failed. */
 export function useMyMembership() {
@@ -42,15 +52,44 @@ export function useMyMembership() {
 }
 
 export async function fetchMembershipSettings() {
-  const { data, error } = await supabase.from('membership_settings').select('required, price_usd, instructions, first_enabled_at, updated_at').maybeSingle();
+  const { data, error } = await supabase.from('membership_settings').select('required, price_usd, instructions, first_enabled_at, free_until, updated_at').maybeSingle();
   if (error) throw error;
   return data as MembershipSettings | null;
 }
 
-export async function saveMembershipSettings(required: boolean, priceUsd: number | null, instructions: string) {
-  const { data, error } = await supabase.rpc('admin_set_membership_settings', { p_required: required, p_price_usd: priceUsd, p_instructions: instructions });
+/** The switch, the payment instructions and the free period's end (an ISO time, or null for none). */
+export async function saveMembershipSettings(required: boolean, instructions: string, freeUntil: string | null) {
+  const { error } = await supabase.rpc('admin_save_membership_settings', { p_required: required, p_instructions: instructions, p_free_until: freeUntil });
   if (error) throw error;
-  return ((data as { is_required: boolean; grace_given: number }[] | null) ?? [])[0];
+}
+
+/** Plans by their order. Riders get the ones on sale; admins all of them. */
+export async function fetchPlans() {
+  const { data, error } = await supabase
+    .from('membership_plans')
+    .select('id, code, name_en, name_so, duration_hours, price_usd, active, needs_gateway, sort')
+    .order('sort');
+  if (error) throw error;
+  return ((data as MembershipPlan[]) ?? []).map((p) => ({ ...p, price_usd: Number(p.price_usd) }));
+}
+
+export async function savePlan(plan: Pick<MembershipPlan, 'id' | 'name_en' | 'name_so' | 'duration_hours' | 'price_usd' | 'active'>) {
+  const { error } = await supabase.rpc('admin_save_membership_plan', {
+    p_plan_id: plan.id,
+    p_name_en: plan.name_en,
+    p_name_so: plan.name_so,
+    p_duration_hours: plan.duration_hours,
+    p_price_usd: plan.price_usd,
+    p_active: plan.active,
+  });
+  if (error) throw error;
+}
+
+/** The signed-in rider's own payments, newest first. */
+export async function fetchMyPayments() {
+  const { data, error } = await supabase.rpc('my_membership_payments');
+  if (error) throw error;
+  return (data as MyMembershipPayment[]) ?? [];
 }
 
 /** Every rider's membership by user id (admins only). */
@@ -86,11 +125,13 @@ export const needsAccount = (m: PaymentMethod) => m === 'bank' || m === 'other';
 
 export async function confirmMembershipPayment(
   userId: string,
-  payment: { amountUsd: number; method: PaymentMethod; reference: string; receivedInto: string },
+  payment: { planId: string; periods: number; amountUsd: number; method: PaymentMethod; reference: string; receivedInto: string },
   requestId: string,
 ) {
   const { data, error } = await supabase.rpc('admin_confirm_membership_payment', {
     p_user_id: userId,
+    p_plan_id: payment.planId,
+    p_periods: payment.periods,
     p_amount_usd: payment.amountUsd,
     p_method: payment.method,
     p_reference: payment.reference,

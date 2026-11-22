@@ -65,6 +65,7 @@ export default function RiderAccount() {
       </Panel>
 
       <AdminButton title={t('st.title')} kind="outline" icon="stats" onPress={() => router.push('/rider/stats')} />
+      <AdminButton title={t('rx.membership')} kind="outline" icon="membership" onPress={() => router.push('/rider/membership')} />
 
       <SectionTitle title={t('adm.details')} />
       <Panel>

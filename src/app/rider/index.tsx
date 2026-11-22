@@ -111,7 +111,7 @@ export default function RiderHome() {
 
   const notices = (
     <>
-      <RiderMembershipCard membership={membership} compact />
+      <RiderMembershipCard membership={membership} />
       {error && !(blocked && error === 'saveFailed') ? <Notice icon="attention" tone="danger" title={t(ERRORS[error])} /> : null}
       {online && connected === false ? <Notice icon="offline" title={t('rider.connectionLost')} body={t('rx.connectionBody')} /> : null}
       {online && connected !== false && locationFresh === false ? <Notice icon="locationOff" title={t('rider.locationStale')} body={t('rx.locationBody')} /> : null}
@@ -141,9 +141,11 @@ export default function RiderHome() {
       callsToday={stats ? stats.today : statsFailed ? null : undefined}
       rating={rating === undefined ? (statsFailed ? null : undefined) : (rating ?? t('rating.new'))}
       membership={
-        !membership || membership.status === 'free'
+        !membership
           ? null
-          : membership.status === 'active'
+          : membership.status === 'free'
+            ? { label: t('mem.free'), tone: 'muted' }
+            : membership.status === 'active'
             ? { label: t('rx.memActive'), tone: 'success' }
             : membership.status === 'expiring'
               ? { label: t('rx.memExpiring'), tone: 'warning' }
@@ -159,6 +161,7 @@ export default function RiderHome() {
       onDeliveries={() => router.navigate('/rider/history')}
       onStats={() => router.push('/rider/stats')}
       onAccount={() => router.navigate('/rider/account')}
+      onMembership={() => router.push('/rider/membership')}
     />
   );
 }
