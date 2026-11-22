@@ -20,6 +20,7 @@ Text is in `src/lib/i18n.tsx` (`so`, `en`, `ar`; English is the reference). The 
 |---|---|---|
 | `rx.goOnline` "Online noqo", `rx.goOffline` "Ka bax online" | Somali | Do riders say "online/offline", or is "Bilow shaqada" / "Jooji shaqada" clearer? |
 | Plan names "Maalinle", "Toddobaadle", "Bille"; `mem.plansTitle`, `mem.freeUntilTitle`, `mem.paidUntil`, `mem.extendNote`, `mem.blockedPlans`, `mem.renewPlans`, `mem.afterPay` and the membership reminder pushes (in `20261023000000_membership_plans.sql`) | Somali | Written without a native speaker (2026-11-22). Are the plan names what riders would say, and is "Waa la bixiyay ilaa {date}" natural for "Paid until"? |
+| Month names in `src/lib/dates.ts`: Janaayo, Febraayo, Maarso, Abriil, May, Juun, Luuliyo, Ogost, Sebtembar, Oktoobar, Nofembar, Desembar | Somali | Are these the spellings riders expect (dates show as "1 Janaayo 2027")? |
 | `mem.require` "U baahan xubinnimo lacag leh oo darawal" | Somali | Reads awkwardly; suggestion: "Darawallada ka dalbo xubinnimo lacag leh" |
 | `mem.*` "Xubinnimo", "Firfircoon", "Hawlgeli" | Somali | Natural words for membership / active / activate? |
 | "{n} maalmood", "{n} daqiiqo" | Somali | Singular forms for 1 ("1 maalin")? |

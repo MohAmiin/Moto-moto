@@ -13,6 +13,7 @@ import { useAuth } from '@/lib/auth';
 import { formatPhone } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { fetchRequirePhoneCheck } from '@/lib/rider';
+import { formatDate } from '@/lib/dates';
 
 /**
  * A rider who isn't approved yet: the application form (first time, or to resubmit after a rejection),
@@ -65,7 +66,7 @@ export function RiderApplicationScreen() {
   const verified = !!application.phone_verified_at && application.phone_verified_number === profile.phone;
   const showPhoneStep = phoneCheck === true;
   const readyForApproval = verified || phoneCheck === false;
-  const sent = new Date(application.created_at).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+  const sent = formatDate(application.created_at, locale, { day: 'numeric', month: 'short' });
   return (
     <AdminScreen edges={['top', 'bottom']} header={<TopBar title={t('rx.applicationTitle')} showProfile={false} />}>
       <Panel>

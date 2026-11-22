@@ -1,6 +1,7 @@
 import { InfoLine, Panel, SectionTitle } from '@/components/kit';
 import type { RiderHistoryEvent } from '@/lib/admin';
 import { useI18n, type TKey } from '@/lib/i18n';
+import { formatDate } from '@/lib/dates';
 
 const LABEL: Record<string, TKey> = {
   rider_approved: 'rap.approved',
@@ -23,7 +24,7 @@ export function AdminHistory({ events }: { events: RiderHistoryEvent[] | undefin
           return (
             <InfoLine
               key={e.id}
-              label={new Date(e.at).toLocaleString(locale, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+              label={formatDate(e.at, locale, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
               value={[
                 t(LABEL[e.event] ?? 'rap.otherEvent'),
                 e.actor_kind === 'admin' ? e.admin_name : t('rap.bySystem'),

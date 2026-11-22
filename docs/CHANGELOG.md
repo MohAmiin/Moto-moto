@@ -3,10 +3,10 @@
 Newest first. "Staging" means tested on the staging backend only; nothing here is live until it is
 listed under a release.
 
-## Unreleased — Membership plans, phase A (not yet on staging, November 2026)
+## Unreleased — Membership plans, phase A; Somali month names (staging, November 2026)
 
-Built and tested locally; waiting for approval to apply migration `20261023000000_membership_plans.sql`
-to staging and publish an over-the-air update (no new APK).
+Migration `20261023000000_membership_plans.sql` applied to staging 22 Nov; over-the-air update (no new
+APK) follows.
 
 - Several plans, each set by an admin in Settings → Membership plans: name in English and Somali,
   length in days, price, on sale or off. Every change is in the admin log. Starting plans: Daily $0.40
@@ -28,6 +28,8 @@ to staging and publish an over-the-air update (no new APK).
 - Admin Riders lists: **Ends this week**, **Expired**, **Never paid** (while paid membership is on),
   with the last plan and the end date on each row. The dashboard's "Memberships to renew" opens the right
   list.
+- Somali dates use Somali month names everywhere in the app ("1 Janaayo 2027, 14:05"); phones have no
+  Somali month names, so the app builds them (`src/lib/dates.ts`).
 
 ## Unreleased — Admin account controls (staging, November 2026)
 

@@ -24,6 +24,7 @@ import {
 } from '@/lib/requests';
 import { riderCode } from '@/lib/rider';
 import { supabase } from '@/lib/supabase';
+import { formatDate } from '@/lib/dates';
 
 const EVENT: Record<string, TKey> = {
   requested: 'au.requested',
@@ -104,7 +105,7 @@ export default function AdminRequest() {
   }, [loadAudit]);
 
   const when = (iso: string | null) =>
-    iso ? new Date(iso).toLocaleString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—';
+    iso ? formatDate(iso, locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' }) : '—';
 
   async function run(kind: 'resolve' | 'keep' | 'letter', action: () => Promise<void>, ok: TKey) {
     setBusy(kind);

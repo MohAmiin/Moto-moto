@@ -27,6 +27,7 @@ import { useI18n, type TKey } from '@/lib/i18n';
 import { MEMBERSHIP_LOOK, fetchMembershipSettings, fetchMemberships, planName } from '@/lib/membership';
 import { fetchRequirePhoneCheck, riderCode } from '@/lib/rider';
 import type { Membership } from '@/lib/types';
+import { formatDate } from '@/lib/dates';
 
 // Membership lists only appear while paid membership is on: ending within 7 days, ended, never paid.
 const FILTERS = ['all', 'pending', 'approved', 'online', 'week', 'expired', 'unpaid', 'rejected'] as const;
@@ -334,7 +335,7 @@ export default function Riders() {
                   live ? t(onlineLabel(live).label) : null,
                   // Membership lists: the last plan and when the paid time ends or ended.
                   m?.expires_at
-                    ? [planName(m, language), t(m.status === 'expired' ? 'mem.endedShort' : 'mem.untilShort', { date: new Date(m.expires_at).toLocaleDateString(locale, { day: 'numeric', month: 'short' }) })]
+                    ? [planName(m, language), t(m.status === 'expired' ? 'mem.endedShort' : 'mem.untilShort', { date: formatDate(m.expires_at, locale, { day: 'numeric', month: 'short' }) })]
                         .filter(Boolean)
                         .join(' ')
                     : null,

@@ -31,6 +31,7 @@ import { formatPhone } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { fetchRequirePhoneCheck, ratingLabel, riderCode } from '@/lib/rider';
 import { errorKey, supabase } from '@/lib/supabase';
+import { formatDate } from '@/lib/dates';
 
 /** `completion`: finished jobs this rider accepted, and how many were delivered (admin only). */
 type Stats = { taps: number; ratings: number; average: number | null; completion: { accepted: number; delivered: number } | null };
@@ -122,7 +123,7 @@ export default function RiderDetail() {
   const confirmed = app ? phoneConfirmed(app) : false;
   // Approve needs the confirmed call only while the switch is on.
   const canApprove = confirmed || !phoneCheck;
-  const date = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) : null);
+  const date = (iso: string | null | undefined) => (iso ? formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' }) : null);
 
   return (
     <AdminScreen
@@ -130,7 +131,7 @@ export default function RiderDetail() {
       header={<DetailBar title={app ? name : t('adm.rider')} />}
       refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={theme.textSecondary} />}>
       {failed ? <ConnectionBanner message={t('admin.loadFailed')} onRetry={load} retrying={refreshing} /> : null}
-      {app?.profile?.disabled_at ? <Notice icon="power" tone="danger" title={t('dz.disabledBadge')} body={t('dz.disabledSince', { time: new Date(app.profile.disabled_at).toLocaleString(locale) })} /> : null}
+      {app?.profile?.disabled_at ? <Notice icon="power" tone="danger" title={t('dz.disabledBadge')} body={t('dz.disabledSince', { time: formatDate(app.profile.disabled_at, locale, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) })} /> : null}
 
       {app === undefined ? (
         <Panel>

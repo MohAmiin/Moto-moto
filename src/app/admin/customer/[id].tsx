@@ -15,6 +15,7 @@ import { telUrl } from '@/lib/call-log';
 import { formatPhone } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
+import { formatDate } from '@/lib/dates';
 
 type Usage = { taps: number; ratings: number; lastCall: string | null };
 
@@ -58,7 +59,7 @@ export default function CustomerDetail() {
   useAdminRefresh(load, `admin-customer-${id}`);
   const pull = usePullToRefresh(load);
 
-  const date = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) : null);
+  const date = (iso: string | null | undefined) => (iso ? formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' }) : null);
 
   return (
     <AdminScreen
@@ -66,7 +67,7 @@ export default function CustomerDetail() {
       header={<DetailBar title={customer?.full_name || t('admin.customer')} />}
       refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={theme.textSecondary} />}>
       {failed ? <ConnectionBanner message={t('admin.loadFailed')} onRetry={load} retrying={refreshing} /> : null}
-      {customer?.disabled_at ? <Notice icon="power" tone="danger" title={t('dz.disabledBadge')} body={t('dz.disabledSince', { time: new Date(customer.disabled_at).toLocaleString(locale) })} /> : null}
+      {customer?.disabled_at ? <Notice icon="power" tone="danger" title={t('dz.disabledBadge')} body={t('dz.disabledSince', { time: formatDate(customer.disabled_at, locale, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) })} /> : null}
       {customer === undefined ? (
         <Panel>
           <EmptyNote icon="customers" title={t('common.loading')} />

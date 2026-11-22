@@ -11,6 +11,7 @@ import { clock, fetchAdminRequests, fetchRequestStats, requestCode, shortKm } fr
 import { riderCode } from '@/lib/rider';
 import { supabase } from '@/lib/supabase';
 import type { AdminRequestRow, RequestStats, RequestStatus } from '@/lib/types';
+import { formatDate } from '@/lib/dates';
 
 type Period = 'today' | 'week' | 'month' | 'review';
 
@@ -80,7 +81,7 @@ export default function AdminRequests() {
   );
   const reviewCount = (rows ?? []).filter(needsReview).length;
   const time = (iso: string | null) => (iso ? new Date(iso).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) : '—');
-  const day = (iso: string) => new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+  const day = (iso: string) => formatDate(iso, locale, { day: 'numeric', month: 'short' });
 
   return (
     <AdminScreen

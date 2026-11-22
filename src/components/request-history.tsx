@@ -10,6 +10,7 @@ import { useI18n, type TKey } from '@/lib/i18n';
 import { fetchHistory, shortKm } from '@/lib/requests';
 import { riderCode } from '@/lib/rider';
 import type { HistoryRow, RequestStatus } from '@/lib/types';
+import { formatDate } from '@/lib/dates';
 
 const PAGE = 30;
 
@@ -66,7 +67,7 @@ export function RequestHistory({ role, inTab = false }: { role: 'customer' | 'ri
   }
 
   const when = (iso: string) =>
-    new Date(iso).toLocaleString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+    formatDate(iso, locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 
   return (
     <AdminScreen

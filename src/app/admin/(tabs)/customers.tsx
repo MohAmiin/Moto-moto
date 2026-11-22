@@ -11,6 +11,7 @@ import { searchKey, useAdminRefresh, usePullToRefresh, type CustomerRow } from '
 import { formatPhone } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
+import { formatDate } from '@/lib/dates';
 
 // Enough for the pilot; a search narrows it on the phone.
 const LIMIT = 500;
@@ -76,7 +77,7 @@ export default function Customers() {
               key={c.id}
               leading={<Monogram name={c.full_name || '?'} size={40} radius={20} />}
               title={c.full_name || '—'}
-              subtitle={[c.disabled_at ? t('dz.disabledBadge') : null, formatPhone(c.phone), c.district, t('adm.joined', { date: new Date(c.created_at).toLocaleDateString(locale, { day: 'numeric', month: 'short' }) })]
+              subtitle={[c.disabled_at ? t('dz.disabledBadge') : null, formatPhone(c.phone), c.district, t('adm.joined', { date: formatDate(c.created_at, locale, { day: 'numeric', month: 'short' }) })]
                 .filter(Boolean)
                 .join(' · ')}
               onPress={() => router.push({ pathname: '/admin/customer/[id]', params: { id: c.id } })}

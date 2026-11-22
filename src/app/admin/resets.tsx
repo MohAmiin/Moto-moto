@@ -13,6 +13,7 @@ import { formatPhone } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
 import { riderCode } from '@/lib/rider';
 import { errorKey, supabase } from '@/lib/supabase';
+import { formatDate } from '@/lib/dates';
 
 /** PIN reset requests: call the account's number, ask for the code on the owner's screen, type it in. */
 export default function Resets() {
@@ -104,7 +105,7 @@ export default function Resets() {
                     {[riderCode(r.rider_number) ?? t('admin.customer'), formatPhone(r.phone)].join(' · ')}
                   </Txt>
                   <Txt variant="muted" style={styles.small}>
-                    {t('admin.resetLine', { date: new Date(r.created_at).toLocaleString(locale) })} · {t('admin.resetExpires', { time: time(r.expires_at) })}
+                    {t('admin.resetLine', { date: formatDate(r.created_at, locale, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) })} · {t('admin.resetExpires', { time: time(r.expires_at) })}
                   </Txt>
                 </View>
               </View>

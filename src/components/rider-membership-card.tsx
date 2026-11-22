@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import { Notice } from '@/components/kit';
 import { useI18n } from '@/lib/i18n';
 import { needsPayment, type MyMembership } from '@/lib/membership';
+import { formatDate } from '@/lib/dates';
 
 /**
  * The rider's membership warnings on Home and Account: in the last 3 days, and after it has ended (they
@@ -13,7 +14,7 @@ export function RiderMembershipCard({ membership }: { membership: MyMembership |
   const { t, locale } = useI18n();
   if (!membership || membership.status === 'free') return null;
   const until = membership.expires_at
-    ? new Date(membership.expires_at).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' })
+    ? formatDate(membership.expires_at, locale, { day: 'numeric', month: 'short', year: 'numeric' })
     : '';
   const open = { label: t('rx.membership'), onPress: () => router.push('/rider/membership') };
 

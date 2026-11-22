@@ -24,6 +24,7 @@ import {
   type PaymentMethod,
 } from '@/lib/membership';
 import type { Membership, MembershipPayment, MembershipPlan } from '@/lib/types';
+import { formatDate } from '@/lib/dates';
 
 const PERIODS = [1, 2, 3, 4] as const;
 
@@ -100,7 +101,7 @@ export function RiderMembership({
     return () => clearTimeout(first);
   }, [load]);
 
-  const date = (iso: string | null | undefined) => (iso ? new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' }) : null);
+  const date = (iso: string | null | undefined) => (iso ? formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' }) : null);
   const amountValue = parseUsd(amount);
   const plan = plans.find((p) => p.id === planId);
   const ready =

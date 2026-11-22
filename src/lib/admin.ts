@@ -5,6 +5,7 @@ import { supabase } from '@/lib/supabase';
 import type { BadgeTone } from '@/components/kit';
 import type { TKey } from '@/lib/i18n';
 import type { MembershipStatus, NearbyRider, Profile, RiderApplication } from '@/lib/types';
+import { formatDate } from '@/lib/dates';
 
 // Data for the admin screens. Everything here is read with the admin's own session, so row-level
 // security (is_admin()) and the admin-only database functions decide what comes back.
@@ -96,7 +97,7 @@ export function shortTime(iso: string, locale: string) {
   const today = new Date();
   return d.toDateString() === today.toDateString()
     ? d.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' })
-    : d.toLocaleDateString(locale, { day: 'numeric', month: 'short' });
+    : formatDate(d, locale, { day: 'numeric', month: 'short' });
 }
 
 /** Lower-case digits and letters only, so "JRY-007", "jry 7" and "007" can match. */

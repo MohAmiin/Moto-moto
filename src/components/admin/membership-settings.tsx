@@ -9,6 +9,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useI18n, type TKey } from '@/lib/i18n';
 import { dayEat, endOfDayEat, fetchMembershipSettings, saveMembershipSettings } from '@/lib/membership';
 import type { MembershipPlan, MembershipSettings } from '@/lib/types';
+import { formatDate } from '@/lib/dates';
 
 const ERRORS: Record<string, TKey> = {
   'no plan on sale': 'mem.errNoPlan',
@@ -67,7 +68,7 @@ export function MembershipSettingsSection({
     freeDay.trim() !== '' && (freeUntil == null || (freeUntil !== savedRunning && new Date(freeUntil).getTime() <= loadedAt));
   const changed =
     !!saved && (required !== saved.required || freeDay.trim() !== savedDay || instructions.trim() !== (saved.instructions ?? ''));
-  const longDate = (iso: string) => new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'long', year: 'numeric' });
+  const longDate = (iso: string) => formatDate(iso, locale, { day: 'numeric', month: 'long', year: 'numeric' });
 
   async function save(confirmed: boolean) {
     setMessage(undefined);

@@ -13,6 +13,7 @@ import { fetchLive, type LiveData, type LiveRiderStatus } from '@/lib/admin';
 import { formatPhone, timeAgo } from '@/lib/format';
 import { useI18n, type TKey } from '@/lib/i18n';
 import { riderCode } from '@/lib/rider';
+import { formatDate } from '@/lib/dates';
 
 // Refreshed every 15 seconds while this screen is open (and when the app comes back to the front).
 const REFRESH_MS = 15_000;
@@ -181,7 +182,7 @@ export default function Live() {
                 formatPhone(cu.phone),
                 t('live.activeAbout', { ago: ago(cu.last_active_at) }),
                 cu.last_sign_in_at
-                  ? t('live.signedIn', { date: new Date(cu.last_sign_in_at).toLocaleDateString(locale, { day: 'numeric', month: 'short' }) })
+                  ? t('live.signedIn', { date: formatDate(cu.last_sign_in_at, locale, { day: 'numeric', month: 'short' }) })
                   : null,
               ]
                 .filter(Boolean)

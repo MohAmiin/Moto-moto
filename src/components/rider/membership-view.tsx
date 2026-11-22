@@ -7,6 +7,7 @@ import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/lib/i18n';
 import { MEMBERSHIP_LOOK, needsPayment, planLength, planName, usd, type MyMembership } from '@/lib/membership';
 import type { MembershipPlan, MyMembershipPayment } from '@/lib/types';
+import { formatDate } from '@/lib/dates';
 
 /**
  * The rider's Membership screen: where they stand (free for now, free until a date, paid until a date, or
@@ -24,8 +25,8 @@ export function MembershipView({
 }) {
   const theme = useTheme();
   const { t, locale, language } = useI18n();
-  const when = (iso: string) => new Date(iso).toLocaleString(locale, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  const day = (iso: string) => new Date(iso).toLocaleDateString(locale, { day: 'numeric', month: 'short', year: 'numeric' });
+  const when = (iso: string) => formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+  const day = (iso: string) => formatDate(iso, locale, { day: 'numeric', month: 'short', year: 'numeric' });
 
   if (membership === undefined) return <EmptyNote icon="clock" title={t('common.loading')} />;
   if (membership === null) return <EmptyNote icon="attention" title={t('adm.failedShort')} body={t('admin.loadFailed')} />;

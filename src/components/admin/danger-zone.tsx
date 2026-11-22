@@ -7,6 +7,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { accountControlError, deleteAccount, emergencyDisableRider, setAccountDisabled } from '@/lib/admin';
 import { useI18n, type TKey } from '@/lib/i18n';
+import { formatDate } from '@/lib/dates';
 
 type Step = null | 'disable' | 'enable' | 'emergency' | 'delete1' | 'delete2';
 
@@ -71,7 +72,7 @@ export function DangerZone({
       <Panel style={{ borderColor: theme.danger }}>
         <Txt variant="muted" style={styles.small}>
           {disabled
-            ? t('dz.disabledSince', { time: new Date(disabledAt!).toLocaleString(locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) })
+            ? t('dz.disabledSince', { time: formatDate(disabledAt!, locale, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) })
             : t('dz.active')}
         </Txt>
         {message ? <Notice icon={message.error ? 'attention' : 'check'} tone={message.error ? 'danger' : 'info'} title={t(message.key)} /> : null}
