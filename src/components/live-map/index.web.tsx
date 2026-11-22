@@ -1,6 +1,8 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Radius } from '@/constants/theme';
+import { useI18n } from '@/lib/i18n';
+import { setMapLayer, useMapLayer } from '@/lib/map-layer';
 
 import { MAP_HTML, type LiveMapData } from './map-html';
 
@@ -26,11 +28,18 @@ export function LiveMap({
 }) {
   const ref = useRef<HTMLIFrameElement>(null);
   const [ready, setReady] = useState(false);
+  const { t } = useI18n();
+  const layer = useMapLayer();
+  const full = useMemo<LiveMapData>(
+    () => ({ ...data, layer, layerLabels: { streets: t('map.layerStreets'), satellite: t('map.layerSatellite') } }),
+    [data, layer, t],
+  );
 
   useEffect(() => {
     const onMessage = (e: MessageEvent) => {
       if (e.source !== ref.current?.contentWindow || typeof e.data !== 'string') return;
       if (e.data === 'jareeye-map-ready') setReady(true);
+      else if (e.data === 'jareeye-map-layer:streets' || e.data === 'jareeye-map-layer:satellite') setMapLayer(e.data.slice('jareeye-map-layer:'.length) as 'streets' | 'satellite');
       else if (e.data.startsWith('jareeye-map-select:')) onSelect?.(e.data.slice('jareeye-map-select:'.length));
       else if (e.data.startsWith('jareeye-map-center:')) {
         const [lat, lng] = e.data.slice('jareeye-map-center:'.length).split(',').map(Number);
@@ -45,8 +54,8 @@ export function LiveMap({
   }, [onSelect, onPick, onCenter]);
 
   useEffect(() => {
-    if (ready) ref.current?.contentWindow?.postMessage(JSON.stringify(data), '*');
-  }, [ready, data]);
+    if (ready) ref.current?.contentWindow?.postMessage(JSON.stringify(full), '*');
+  }, [ready, full]);
 
   return (
     <iframe

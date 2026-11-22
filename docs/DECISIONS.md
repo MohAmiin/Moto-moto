@@ -3,6 +3,23 @@
 Why things are the way they are. Newest first. Each entry: the decision, the reason, and what was
 rejected.
 
+## 2026-11-22 — Mapbox map, no place search yet
+
+**Mapbox raster tiles in the existing Leaflet map**, not the Mapbox SDK: no new APK, the same map code on
+phones and the web, and OpenStreetMap as an automatic fallback (no token, or Mapbox refusing tiles). 512 px
+tiles at @2x, loaded when idle, after the first view: a quarter of the requests of 256 px tiles.
+
+**One token, unrestricted, public scopes only.** Mapbox URL restrictions need a website address on each
+request; the app's map view sends none, so a restricted token would break the app. A restricted token is
+for a hosted web version only. The token is never committed (EAS variable; `.env.local` locally).
+
+**No place search for now.** Tested 2026-11-22 on Hargeisa names (Jigjiga Yar, Koodbuur, Egal airport,
+Mansoor and Ambassador hotels, University of Hargeisa, Dahabshiil, a hospital): Mapbox Geocoding and
+Search Box found none of them (only "Hargeisa"). OpenStreetMap's search found 7 of 10, but its free
+public service forbids search-as-you-type and app traffic. Options: an admin-edited landmarks list
+(free, ours), or a paid OpenStreetMap search provider, or Google Places (needs billing). Rejected: Mapbox
+search (no Hargeisa coverage).
+
 ## 2026-11-22 — Membership plans (phase A)
 
 **Plans are data, not code.** Names, lengths and prices live in `membership_plans` and are edited in

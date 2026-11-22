@@ -3,6 +3,22 @@
 Newest first. "Staging" means tested on the staging backend only; nothing here is live until it is
 listed under a release.
 
+## Unreleased — Mapbox map (not yet on staging, November 2026)
+
+Built and tested on localhost; over-the-air update (no new APK) after approval of the screenshots.
+
+- Map tiles from Mapbox: **Map** (Streets) and **Satellite** (with street labels), switched on the map;
+  the choice is remembered and shared by every map. OpenStreetMap is used automatically without a token or
+  if Mapbox refuses tiles. Mapbox logo and credit links (© Mapbox, © OpenStreetMap, Improve this map,
+  © Maxar on satellite) shown as Mapbox requires; links open in the phone's browser.
+- Fewer tile requests: 512-pixel tiles, loaded when a move ends, only after the first view is set (no
+  tiles fetched and dropped); tiles kept by the phone for 12 hours. Measured: 1–2 tiles per map opening.
+- Home: switch and credit at the top left (the delivery box covers the bottom). Request screen: credit back
+  at the bottom left, and no longer repeated.
+- No place search: Mapbox search found none of the Hargeisa neighbourhoods, hotels, banks or the airport we
+  tried (see DECISIONS).
+- Token setup, localhost, publishing and usage: `docs/mapbox.md`.
+
 ## Unreleased — Membership plans, phase A; Somali month names (staging, November 2026)
 
 Published to staging 22 Nov (10:18, update 7691ba18): migration `20261023000000_membership_plans.sql`

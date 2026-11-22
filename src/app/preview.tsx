@@ -317,7 +317,7 @@ export default function Preview() {
       riders={riders}
       hasPosition
       avgAcceptSeconds={64}
-      renderMap={(height) => <LiveMap data={{ me: { lat: 9.56, lng: 44.065, label: 'You' }, riders: riderPoints(riders, t) }} height={height} rounded={false} />}
+      renderMap={(height) => <LiveMap data={{ me: { lat: 9.56, lng: 44.065, label: 'You' }, riders: riderPoints(riders, t), corner: 'topleft' }} height={height} rounded={false} />}
       selectedId={all ? 'r2' : null}
       onSelect={noop}
       startExpanded={!!all}

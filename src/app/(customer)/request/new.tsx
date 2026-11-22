@@ -114,8 +114,8 @@ export function RequestForm({ sample }: { sample?: { pickup: Coords; step?: Step
       pickup: step === 'pickup' ? null : pickup,
       dropoff: step === 'dropoff' || !extras ? null : dropoff,
       centerPick: picking,
-      // The sheet covers the bottom of the map.
-      creditTop: true,
+      // The sheet overlaps the bottom of the map (styles.sheet marginTop): keep the switch and credit above it.
+      padBottom: Spacing.four + 4,
       cmd,
       focus,
     }),

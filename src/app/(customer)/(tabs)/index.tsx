@@ -125,7 +125,7 @@ export default function FindRider() {
   const list = useMemo(() => riders ?? [], [riders]);
 
   const mapData = useMemo<LiveMapData>(
-    () => ({ me: coords && inside ? { ...coords, label: t('map.you') } : null, riders: riderPoints(list, t), recenter, selected: selectedId }),
+    () => ({ me: coords && inside ? { ...coords, label: t('map.you') } : null, riders: riderPoints(list, t), recenter, selected: selectedId, corner: 'topleft' }),
     [coords, inside, list, recenter, selectedId, t],
   );
 
@@ -164,7 +164,8 @@ export default function FindRider() {
     </>
   );
 
-  // The recenter button sits top-right; the tracker card (with a request) and the search box cover the rest.
+  // The recenter button sits top-right; the tracker card (with a request) and the search box cover the
+  // bottom, so the Map / Satellite switch and the map credit go top-left.
   const renderMap = (height: number) => (
     <View>
       <LiveMap data={mapData} height={height} rounded={false} onSelect={setSelectedId} />

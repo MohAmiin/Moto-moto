@@ -113,6 +113,12 @@ customer and the rider agree the details on a phone call. Pilot: Android, Englis
   **membership plans** (names in English and Somali, length, price, on sale; Daily locked until in-app
   payment). Rider pages confirm a payment by plan × 1–4. Riders lists: Ends this week, Expired, Never paid.
 
+## Map
+
+- Mapbox **Map** (streets) and **Satellite** (with street labels), switched on the map and remembered;
+  OpenStreetMap automatically when Mapbox isn't available. Locked to the city. Setup and usage:
+  `docs/mapbox.md`.
+
 ## Performance
 
 - Opens from the account saved on the phone, refreshes in the background; startup calls time out after
