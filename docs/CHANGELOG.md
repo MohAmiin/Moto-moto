@@ -5,8 +5,8 @@ listed under a release.
 
 ## Unreleased — Membership plans, phase A; Somali month names (staging, November 2026)
 
-Migration `20261023000000_membership_plans.sql` applied to staging 22 Nov; over-the-air update (no new
-APK) follows.
+Published to staging 22 Nov (10:18, update 7691ba18): migration `20261023000000_membership_plans.sql`
+applied, over-the-air update (no new APK). Membership stays switched off; no free period set.
 
 - Several plans, each set by an admin in Settings → Membership plans: name in English and Somali,
   length in days, price, on sale or off. Every change is in the admin log. Starting plans: Daily $0.40
