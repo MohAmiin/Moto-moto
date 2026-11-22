@@ -3,9 +3,10 @@
 Newest first. "Staging" means tested on the staging backend only; nothing here is live until it is
 listed under a release.
 
-## Unreleased — Mapbox map (not yet on staging, November 2026)
+## Unreleased — Mapbox map (staging, November 2026)
 
-Built and tested on localhost; over-the-air update (no new APK) after approval of the screenshots.
+Published to staging 22 Nov (14:12, update 864a346a): over-the-air update (no new APK), bundled with the
+preview environment's Mapbox token.
 
 - Map tiles from Mapbox: **Map** (Streets) and **Satellite** (with street labels), switched on the map;
   the choice is remembered and shared by every map. OpenStreetMap is used automatically without a token or
