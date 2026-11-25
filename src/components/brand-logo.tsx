@@ -3,16 +3,17 @@ import type { StyleProp } from 'react-native';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
 
-// Logo C (assets/brand/logo-c-*.png, trimmed and resized into assets/images for the app).
-// The plain files have black parts for light backgrounds; the -dark files have white parts for dark ones.
-// Logo C must not sit directly on the brand orange (its orange parts disappear): put it on white or near-black.
+// The Jareeye logo (assets/brand/jareeye-logo-original*.svg and jareeye-icon-original-*.svg, rendered and
+// trimmed into assets/images/logo-jareeye-*.png). The plain files have a black "J" and lettering for light
+// backgrounds; the -dark files have white ones for dark backgrounds. The orange streaks stay orange, so
+// don't put the logo directly on the brand orange. Logo C (logo-c-*.png) is kept but no longer used.
 const SOURCES = {
-  full: { light: require('@/assets/images/logo-c-full.png'), dark: require('@/assets/images/logo-c-full-dark.png') },
-  mark: { light: require('@/assets/images/logo-c-mark.png'), dark: require('@/assets/images/logo-c-mark-dark.png') },
+  full: { light: require('@/assets/images/logo-jareeye-full.png'), dark: require('@/assets/images/logo-jareeye-full-dark.png') },
+  mark: { light: require('@/assets/images/logo-jareeye-mark.png'), dark: require('@/assets/images/logo-jareeye-mark-dark.png') },
 };
 
-/** Full logo (scooter + "Jareeye Moto Delivery") is 480×456; the mark (scooter only) is 240×168. */
-export const LogoRatio = { full: 480 / 456, mark: 240 / 168 };
+/** Full logo ("J" + JAREEYE / MOTO DELIVERY) is 1200×370; the mark (the "J" alone) is 191×192. */
+export const LogoRatio = { full: 1200 / 370, mark: 191 / 192 };
 
 export function BrandLogo({
   variant,

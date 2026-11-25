@@ -18,7 +18,7 @@ import { MembershipView } from '@/components/rider/membership-view';
 import { SupportSettingsSection } from '@/components/admin/support-settings';
 import { CustomerHomeView } from '@/components/customer-home';
 import { ActiveJobView } from '@/components/rider/active-job';
-import { AdminScreen, DetailBar, IconButton } from '@/components/kit';
+import { AdminScreen, DetailBar, IconButton, TopBar } from '@/components/kit';
 import { LiveMap } from '@/components/live-map';
 import { riderPoints } from '@/components/live-map/points';
 import { useI18n } from '@/lib/i18n';
@@ -340,7 +340,7 @@ export default function Preview() {
   }
   if (screen === 'contact') {
     return (
-      <AdminScreen header={<DetailBar title={t('acct.title')} />} edges={['top', 'bottom']}>
+      <AdminScreen header={<TopBar title={t('acct.title')} showProfile={false} />} edges={['top', 'bottom']}>
         <ContactJareeye phone="252659740002" onMessages={role === 'rider' ? noop : undefined} unread={role === 'rider' ? 1 : 0} />
         <NewsSwitch sample />
       </AdminScreen>

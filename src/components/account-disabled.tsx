@@ -71,7 +71,7 @@ export function AccountDisabled() {
 
 const styles = StyleSheet.create({
   inner: { flex: 1, width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', justifyContent: 'center', padding: Spacing.four, gap: Spacing.three },
-  logo: { height: 120, alignSelf: 'center' },
+  logo: { width: '80%', maxWidth: 300, alignSelf: 'center' },
   title: { fontSize: 22, lineHeight: 28, fontWeight: '500', textAlign: 'center' },
   body: { fontSize: 15, lineHeight: 21, textAlign: 'center' },
   phone: { fontSize: 18, lineHeight: 24, fontWeight: '500', textAlign: 'center', writingDirection: 'ltr' },

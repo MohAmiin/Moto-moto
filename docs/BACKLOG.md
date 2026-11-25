@@ -15,8 +15,9 @@ Ideas and planned work that is not built yet. Newest first.
     `checkAutomatically` and check from the app a few seconds after the first screen, so an update
     download never competes with the first screen on mobile data.
   - **App display name "Jareeye Moto".**
-  - **Logo C app icon and splash.** Build from `assets/brand/app-icon-preview-1024.png` and
-    `assets/brand/logo-c-mark.png`: Android adaptive icon on a white background with the mark inside the
-    safe zone (the middle 66%, so no launcher shape crops it), a matching monochrome icon, the iOS/web icon
-    and favicon, and the splash image (`expo-splash-screen` in app.json). Check the icon at small sizes and
-    in round, squircle and square launcher masks. Not built yet; the in-app logo already uses Logo C (OTA).
+  - **Jareeye "J" app icon and splash** (final logo, replaces Logo C). Build from
+    `assets/brand/jareeye-icon-original-orange.png` (1024 px): Android adaptive icon, orange background
+    (#F26B1D) with the J inside the safe zone (the middle 66%, so no launcher shape crops it), a matching
+    monochrome icon, the iOS/web icon and favicon, and the splash image (`expo-splash-screen` in app.json,
+    light and dark). Check the icon at small sizes and in round, squircle and square launcher masks. Not
+    built yet; the in-app logo already uses the new logo (OTA).

@@ -235,7 +235,8 @@ export default function SignIn() {
 
 const styles = StyleSheet.create({
   langs: { alignItems: 'flex-start' },
-  logo: { height: 132 },
+  // The wide logo: as wide as fits, up to 300 (about 92 high).
+  logo: { width: '86%', maxWidth: 300 },
   headline: { fontSize: 20, lineHeight: 26, fontWeight: '500', textAlign: 'center' },
   center: { textAlign: 'center', fontSize: 14, lineHeight: 20 },
   title: { fontSize: 18, lineHeight: 24, fontWeight: '500' },

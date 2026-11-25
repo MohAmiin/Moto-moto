@@ -76,8 +76,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  // The logo is about square; 70% of the circle keeps its corners inside the circle.
-  logo: { width: CIRCLE * 0.7 },
+  // The logo is wide (about 3.2:1); 84% of the circle's width keeps its corners inside the circle.
+  logo: { width: CIRCLE * 0.84 },
   button: { backgroundColor: INK, borderRadius: Radius.medium, minHeight: 56, alignItems: 'center', justifyContent: 'center' },
   buttonText: { color: '#FFFFFF', fontSize: 16, lineHeight: 22, fontWeight: '500' },
 });

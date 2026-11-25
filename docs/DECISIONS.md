@@ -3,6 +3,14 @@
 Why things are the way they are. Newest first. Each entry: the decision, the reason, and what was
 rejected.
 
+## 2026-11-25 — Final Jareeye logo
+
+**The "J" logo replaces Logo C** in the app (over the air) and, with the next APK, as the app icon and
+splash. The full logo is wide (about 3.2:1), so it is sized by width; headers use the J alone. Light mode
+uses the black J, dark mode the white J; the orange streaks stay orange, so the logo still never sits
+directly on orange (white circle on Welcome). The PNGs are rendered and trimmed from the SVGs in
+`assets/brand`. Logo C files are kept, unused.
+
 ## 2026-11-25 — Messages and notifications
 
 **One office inbox, not admin-to-rider chats.** Riders write to "Jareeye office"; any admin answers, and
