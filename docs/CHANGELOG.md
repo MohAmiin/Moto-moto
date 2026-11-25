@@ -3,18 +3,20 @@
 Newest first. "Staging" means tested on the staging backend only; nothing here is live until it is
 listed under a release.
 
-## Unreleased — Final Jareeye logo in the app (built, not published yet)
+## Unreleased — Final Jareeye logo in the app (staging, November 2026)
 
-Over-the-air update (no new APK). The app icon and splash wait for the next APK (BACKLOG).
+Published to staging 25 Nov (13:42, update e590800e), in the same update as messages and notifications.
+The app icon and splash wait for the next APK (BACKLOG).
 
 - The final logo replaces Logo C: the full logo (J + JAREEYE / MOTO DELIVERY) on Welcome, sign-in and the
   disabled screen; the J alone in the headers (Home, Account and admin screens). White versions in dark
   mode. Logo C files stay in the repo, unused.
 
-## Unreleased — Messages and notifications (built, not published yet)
+## Unreleased — Messages and notifications (staging, November 2026)
 
-Migrations `20261024000000_office_messages.sql` and `20261025000000_notifications.sql`; over-the-air
-update (no new APK).
+Published to staging 25 Nov (13:42, update e590800e): migrations `20261024000000_office_messages.sql` and
+`20261025000000_notifications.sql` applied, over-the-air update (no new APK). Rule: no broadcasts before
+26 Nov 13:42, a day after the update.
 
 - **Messages with "Jareeye office":** one thread per rider, text only. Riders write from Home or Account
   (Contact Jareeye) and get a push when the office answers; admins get a push "Message from JRY-012", see
