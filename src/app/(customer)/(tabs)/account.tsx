@@ -3,7 +3,9 @@ import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { AdminButton, AdminScreen, FilterChips, Panel, SectionTitle, TopBar } from '@/components/kit';
+import { ContactJareeye } from '@/components/contact-jareeye';
 import { DeleteAccount } from '@/components/delete-account';
+import { NewsSwitch } from '@/components/news-switch';
 import { Preferences } from '@/components/preferences';
 import { StartupTimes } from '@/components/startup-times';
 import { Monogram, Txt } from '@/components/ui';
@@ -55,6 +57,8 @@ export default function Account() {
         </Txt>
       </Panel>
 
+      <ContactJareeye />
+      <NewsSwitch />
       <Preferences />
       <StartupTimes />
 

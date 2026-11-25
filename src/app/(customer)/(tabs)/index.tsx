@@ -20,6 +20,7 @@ import { ACTIVE_CITY, inCity } from '@/lib/service-area';
 import { markStartup } from '@/lib/startup-timing';
 import { supabase } from '@/lib/supabase';
 import type { NearbyRider } from '@/lib/types';
+import { useUnread } from '@/lib/unread';
 
 // Refresh your position and the motos around you while the screen is open.
 const REFRESH_MS = 15_000;
@@ -31,6 +32,7 @@ export default function FindRider() {
   const theme = useTheme();
   const { t, locale } = useI18n();
   const { profile } = useAuth();
+  const unread = useUnread();
   // undefined until the first answer from the server.
   const [riders, setRiders] = useState<NearbyRider[]>();
   // When the latest refresh failed: riders from the last good refresh stay listed, with a warning.
@@ -211,6 +213,8 @@ export default function FindRider() {
       renderMap={renderMap}
       footer={footer}
       onAccount={() => router.navigate('/account')}
+      unreadNotifications={unread.notifications}
+      onNotifications={() => router.push('/notifications')}
       onRequest={() => router.push('/request/new')}
       onWhere={() => router.push({ pathname: '/request/new', params: { step: 'dropoff' } })}
       onOpenRequest={(id) => router.push({ pathname: '/request/[id]', params: { id } })}

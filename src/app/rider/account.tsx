@@ -4,7 +4,9 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AdminButton, AdminScreen, InfoLine, Panel, SectionTitle, TopBar } from '@/components/kit';
+import { ContactJareeye } from '@/components/contact-jareeye';
 import { DeleteAccount } from '@/components/delete-account';
+import { NewsSwitch } from '@/components/news-switch';
 import { Preferences } from '@/components/preferences';
 import { StartupTimes } from '@/components/startup-times';
 import { RiderAvatar } from '@/components/rider-avatar';
@@ -17,6 +19,7 @@ import { useMyMembership } from '@/lib/membership';
 import { useI18n } from '@/lib/i18n';
 import { riderCode, uploadRiderPhoto } from '@/lib/rider';
 import { errorKey } from '@/lib/supabase';
+import { useUnread } from '@/lib/unread';
 
 export default function RiderAccount() {
   const { t } = useI18n();
@@ -24,6 +27,7 @@ export default function RiderAccount() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
   const { membership } = useMyMembership();
+  const unread = useUnread();
   if (!profile) return null;
 
   async function changePhoto() {
@@ -76,6 +80,8 @@ export default function RiderAccount() {
 
       <RiderMembershipCard membership={membership} />
 
+      <ContactJareeye onMessages={() => router.push('/rider/messages')} unread={unread.messages} />
+      <NewsSwitch />
       <Preferences />
       <StartupTimes />
 

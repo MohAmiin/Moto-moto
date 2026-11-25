@@ -2,6 +2,14 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { RequestForm } from '@/app/(customer)/request/new';
+import { InboxList } from '@/components/admin/inbox-list';
+import { SendNotification } from '@/components/admin/send-notification';
+import { ContactJareeye, SupportButtons } from '@/components/contact-jareeye';
+import { MessageThread } from '@/components/message-thread';
+import { NewsSwitch } from '@/components/news-switch';
+import { NotificationsView } from '@/components/notifications-view';
+import type { InboxThread, ThreadMessage } from '@/lib/office';
+import type { MyNotification, SentNotification } from '@/lib/notifications';
 import { AccountDisabled } from '@/components/account-disabled';
 import { DangerZone } from '@/components/admin/danger-zone';
 import { MembershipSettingsSection } from '@/components/admin/membership-settings';
@@ -10,7 +18,7 @@ import { MembershipView } from '@/components/rider/membership-view';
 import { SupportSettingsSection } from '@/components/admin/support-settings';
 import { CustomerHomeView } from '@/components/customer-home';
 import { ActiveJobView } from '@/components/rider/active-job';
-import { AdminScreen, DetailBar } from '@/components/kit';
+import { AdminScreen, DetailBar, IconButton } from '@/components/kit';
 import { LiveMap } from '@/components/live-map';
 import { riderPoints } from '@/components/live-map/points';
 import { useI18n } from '@/lib/i18n';
@@ -42,6 +50,8 @@ import type {
 //   /preview?screen=danger&role=rider|customer&state=disable|emergency|delete1|delete2|disabled
 //   /preview?screen=membership&state=off|free|active|expiring|expired|unpaid
 //   /preview?screen=memadmin&state=settings|edit|rider
+//   /preview?screen=messages&role=rider|admin  /preview?screen=inbox  /preview?screen=notifications&role=rider|customer
+//   /preview?screen=notify&state=edit|confirm|wait  /preview?screen=contact&role=rider|customer
 
 // Membership samples (module constants, so their identity is stable between renders).
 const HOUR = 3_600_000;
@@ -190,6 +200,42 @@ function riderStats(isNew: boolean): RiderStats {
   } as RiderStats;
 }
 
+// Messages and notifications samples.
+const mins = (m: number) => new Date(NOW - m * 60_000).toISOString();
+const THREAD: ThreadMessage[] = [
+  { id: 1, mine: true, body: 'Salaan. Taleefankaygu wuu dhacay, GPS-ku ma shaqaynayo. Maxaan sameeyaa?', created_at: mins(52), read: true },
+  { id: 2, mine: false, body: 'Salaan Rider A. Dami app-ka oo dib u fur, kadibna hubi in Location uu ON yahay.', created_at: mins(40), read: true },
+  { id: 3, mine: true, body: 'Hadda wuu shaqaynayaa, mahadsanid!', created_at: mins(38), read: true },
+  { id: 4, mine: false, body: 'Fiican. Berri lacag-bixinta xubinnimada ha iloobin.', created_at: mins(5), read: true },
+];
+const INBOX: InboxThread[] = [
+  { rider_id: 'r1', full_name: 'Sample Rider B', rider_code: 'JRY-007', phone: '252630000007', last_body: 'Macmiilku ma joogo goobta, maxaan sameeyaa?', last_at: mins(3), last_from_office: false, unread: 2 },
+  { rider_id: 'r2', full_name: 'Sample Rider C', rider_code: 'JRY-011', phone: '252630000011', last_body: 'Lacagta waan diray, fadlan xaqiiji.', last_at: mins(26), last_from_office: false, unread: 1 },
+  { rider_id: 'r3', full_name: 'Sample Rider A', rider_code: 'JRY-003', phone: '252630000003', last_body: 'Fiican. Berri lacag-bixinta xubinnimada ha iloobin.', last_at: mins(5), last_from_office: true, unread: 0 },
+  { rider_id: 'r4', full_name: 'Sample Rider D', rider_code: 'JRY-014', phone: '252630000014', last_body: 'Mahadsanid.', last_at: mins(60 * 26), last_from_office: false, unread: 0 },
+];
+const MY_NOTIFICATIONS: MyNotification[] = [
+  { id: 3, category: 'news', title_en: 'Rain today: book early', body_en: 'Riders are busier when it rains. Request your moto a little earlier.', title_so: 'Roob ayaa da\'aya maanta', body_so: 'Darawalladu way mashquulsan yihiin marka roob da\'ayo. Moto codso goor hore.', url: '/request/new', sent_at: mins(35), read_at: null },
+  { id: 2, category: 'important', title_en: 'New: receiver details', body_en: 'You can now add the receiver\'s name and phone to a request.', title_so: 'Cusub: macluumaadka qaataha', body_so: 'Hadda waxaad codsiga ku dari kartaa magaca iyo taleefanka qaataha.', url: null, sent_at: mins(60 * 30), read_at: mins(60 * 29) },
+];
+const MY_NOTIFICATIONS_RIDER: MyNotification[] = [
+  { id: 4, category: 'important', title_en: 'Membership ends this week', body_en: 'Renew your membership to keep getting requests.', title_so: 'Xubinnimadu way dhammaanaysaa', body_so: 'Cusboonaysii xubinnimadaada si aad codsiyo u hesho.', url: '/rider/membership', sent_at: mins(80), read_at: null },
+  { id: 1, category: 'important', title_en: 'Keep the app open', body_en: 'While online, keep Jareeye open so customers can see you.', title_so: 'App-ka furan u daa', body_so: 'Marka aad online tahay, Jareeye furan u daa si macaamiishu kuu arkaan.', url: null, sent_at: mins(60 * 50), read_at: mins(60 * 49) },
+];
+const NOTIFY_DRAFT = {
+  category: 'news' as const,
+  audience: 'customers' as const,
+  target: 'request' as const,
+  title_en: 'Rain today: book early',
+  body_en: 'Riders are busier when it rains. Request your moto a little earlier.',
+  title_so: "Roob ayaa da'aya maanta",
+  body_so: "Darawalladu way mashquulsan yihiin marka roob da'ayo. Moto codso goor hore.",
+};
+const SENT: SentNotification[] = [
+  { id: 2, category: 'important', title_en: 'Membership ends this week', body_en: '.', title_so: 'Xubinnimadu way dhammaanaysaa', body_so: '.', audience: 'riders_ending', target: 'membership', sent_at: mins(60 * 3), sent_by_name: 'Sample Admin', recipients: 6, read_count: 4 },
+  { id: 1, category: 'important', title_en: 'New: receiver details', body_en: '.', title_so: null, body_so: null, audience: 'everyone', target: null, sent_at: mins(60 * 30), sent_by_name: 'Sample Admin', recipients: 231, read_count: 118 },
+];
+
 function RiderPreview({ state }: { state: RiderState }) {
   const text = {
     offline: ['You are offline', "Customers can't see you. Go online when you're ready."],
@@ -220,6 +266,10 @@ function RiderPreview({ state }: { state: RiderState }) {
       onStats={noop}
       onAccount={noop}
       onMembership={noop}
+      unreadNotifications={2}
+      unreadMessages={1}
+      onNotifications={noop}
+      onContact={noop}
     />
   );
 }
@@ -245,6 +295,57 @@ export default function Preview() {
   const { t } = useI18n();
   if (screen === 'rider') return <RiderPreview state={(['offline', 'available', 'busy', 'job'] as const).find((s) => s === state) ?? 'available'} />;
   if (screen === 'disabled') return <AccountDisabled />;
+  if (screen === 'messages') {
+    const admin = role === 'admin';
+    const list = THREAD.map((m) => (admin ? { ...m, mine: !m.mine, read: true, sender_name: m.mine ? null : 'Sample Admin' } : m));
+    return (
+      <MessageThread
+        header={<DetailBar title={admin ? 'JRY-003 · Sample Rider A' : t('ct.office')} trailing={admin ? <IconButton icon="person" label="Rider" onPress={noop} /> : undefined} />}
+        top={admin ? undefined : <SupportButtons phone="252659740002" message={t('ct.waMessage')} />}
+        messages={list}
+        theirName={admin ? 'JRY-003 · Sample Rider A' : t('ct.office')}
+        onSend={async () => true}
+        draft={admin ? 'Waan ku soo wici doonaa 10 daqiiqo gudahood.' : ''}
+      />
+    );
+  }
+  if (screen === 'inbox') {
+    return (
+      <AdminScreen header={<DetailBar title={t('inbox.title')} />} edges={['top', 'bottom']}>
+        <InboxList threads={INBOX} onOpen={noop} />
+      </AdminScreen>
+    );
+  }
+  if (screen === 'notifications') {
+    return (
+      <AdminScreen header={<DetailBar title={t('ntf.title')} />} edges={['top', 'bottom']}>
+        <NotificationsView items={role === 'rider' ? MY_NOTIFICATIONS_RIDER : MY_NOTIFICATIONS} onOpen={noop} />
+      </AdminScreen>
+    );
+  }
+  if (screen === 'notify') {
+    return (
+      <AdminScreen header={<DetailBar title={t('ntf.sendTitle')} />} edges={['top', 'bottom']}>
+        <SendNotification
+          history={SENT}
+          onSent={noop}
+          sample={{
+            draft: state === 'edit' && !all ? {} : NOTIFY_DRAFT,
+            count: state === 'confirm' ? 214 : undefined,
+            updateHoursAgo: state === 'wait' ? 5 : 40,
+          }}
+        />
+      </AdminScreen>
+    );
+  }
+  if (screen === 'contact') {
+    return (
+      <AdminScreen header={<DetailBar title={t('acct.title')} />} edges={['top', 'bottom']}>
+        <ContactJareeye phone="252659740002" onMessages={role === 'rider' ? noop : undefined} unread={role === 'rider' ? 1 : 0} />
+        <NewsSwitch sample />
+      </AdminScreen>
+    );
+  }
   if (screen === 'membership') {
     return (
       <AdminScreen header={<DetailBar title={t('mem.sectionTitle')} />} edges={['top', 'bottom']}>
@@ -322,6 +423,8 @@ export default function Preview() {
       onSelect={noop}
       startExpanded={!!all}
       onAccount={noop}
+      unreadNotifications={1}
+      onNotifications={noop}
       onRequest={noop}
       onWhere={noop}
       onOpenRequest={noop}

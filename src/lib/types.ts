@@ -20,6 +20,8 @@ export type Profile = {
   created_at: string;
   /** Set by an admin: the person sees "Your account is disabled" and can do nothing else. */
   disabled_at?: string | null;
+  /** News & offers switched off: only Important notifications reach this person. */
+  news_off?: boolean;
 };
 
 export type RiderApplication = {

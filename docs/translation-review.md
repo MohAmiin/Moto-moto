@@ -29,6 +29,7 @@ Text is in `src/lib/i18n.tsx` (`so`, `en`, `ar`; English is the reference). The 
 | Prices "1$" and "$1.00" | Arabic | Prefer "1 دولار"? (amounts come from the app as "$1.00") |
 | `adm.reportingOnline` "يُبلغ أنه متصل" | Arabic | Natural for "reporting online"? |
 | `mem.*` payment wording (ZAAD, eDahab, reference, receiving account) | Both | Matches what admins and riders call these? |
+| `ct.*`, `msg.*`, `inbox.*`, `ntf.*` (messages, notifications) | Somali | New, written without a native speaker: "Xafiiska Jareeye", "War iyo dalabyo" (News & offers), "Ogeysiisyada" |
 | Older keys (`signin.*`, `home.*`, `rider.*`, `admin.*`, `rf.*`, `onb.*`) | Both | Written earlier; never reviewed by a native speaker either |
 
 ## How to review

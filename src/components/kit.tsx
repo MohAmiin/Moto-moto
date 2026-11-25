@@ -77,6 +77,11 @@ const ICONS = {
   membership: { ios: 'person.text.rectangle', png: Icons.idBadge },
   minus: { ios: 'minus', png: Icons.minus },
   fit: { ios: 'arrow.up.left.and.arrow.down.right', png: Icons.fit },
+  bell: { ios: 'bell', png: Icons.bell },
+  message: { ios: 'bubble.left', png: Icons.message },
+  whatsapp: { ios: 'phone.bubble', png: Icons.whatsapp },
+  send: { ios: 'paperplane', png: Icons.send },
+  megaphone: { ios: 'megaphone', png: Icons.megaphone },
 } satisfies Record<string, { ios: SFSymbol; png?: number; glyph?: string }>;
 
 export type AdminIconName = keyof typeof ICONS;
@@ -254,8 +259,8 @@ export function Notice({
   );
 }
 
-/** Title with a back button, for screens opened from a tab. */
-export function DetailBar({ title }: { title: string }) {
+/** Title with a back button, for screens opened from a tab. `home`: where Back goes when there's no history (opened from a push). */
+export function DetailBar({ title, home = '/admin', trailing }: { title: string; home?: string; trailing?: ReactNode }) {
   const theme = useTheme();
   const { t } = useI18n();
   return (
@@ -264,7 +269,7 @@ export function DetailBar({ title }: { title: string }) {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={t('common.back')}
-          onPress={() => (router.canGoBack() ? router.back() : router.navigate('/admin'))}
+          onPress={() => (router.canGoBack() ? router.back() : router.navigate(home as never))}
           hitSlop={6}
           style={({ pressed }) => [styles.round, { backgroundColor: theme.surface, borderColor: theme.hairline, opacity: pressed ? 0.7 : 1 }]}>
           <AdminIcon name="backward" size={18} color={theme.text} />
@@ -272,6 +277,7 @@ export function DetailBar({ title }: { title: string }) {
         <Txt style={[styles.barTitle, { flex: 1 }]} accessibilityRole="header" numberOfLines={1}>
           {title}
         </Txt>
+        {trailing}
       </View>
     </View>
   );

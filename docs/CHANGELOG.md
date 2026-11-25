@@ -3,6 +3,30 @@
 Newest first. "Staging" means tested on the staging backend only; nothing here is live until it is
 listed under a release.
 
+## Unreleased — Messages and notifications (built, not published yet)
+
+Migrations `20261024000000_office_messages.sql` and `20261025000000_notifications.sql`; over-the-air
+update (no new APK).
+
+- **Messages with "Jareeye office":** one thread per rider, text only. Riders write from Home or Account
+  (Contact Jareeye) and get a push when the office answers; admins get a push "Message from JRY-012", see
+  an Inbox (unread first, count on the dashboard) and answer as the office (admins see who answered). Only
+  that rider and admins can read a thread. Riders: at most 20 messages an hour; disabled riders can't send.
+- **Admin rider page:** Call (dialer), WhatsApp and Message buttons.
+- **Contact Jareeye in Account** for customers and riders: WhatsApp or call the support number from
+  Settings.
+- **Notifications for everyone:** a bell with an unread badge on customer and rider Home, opening a
+  Notifications list (newest first, new ones marked, a button for the screen it points to).
+- **Send notification** (admin dashboard → Notify): Important or News & offers; title and message in
+  English and/or Somali; to everyone, all customers, all riders, riders online now, or riders whose
+  membership ends this week; optional screen (Request a moto for customers; Membership or Messages for
+  riders); preview as on a phone; confirm with the real number of recipients. At most 3 sends in any 24
+  hours across all admins; each send in the admin log. A reminder shows when the running app update is
+  less than a day old.
+- **News & offers switch** in Account (on by default). Important notifications always arrive.
+- Pushes are sent in batches of 100 (Expo's limit per request); News & offers use their own, quieter
+  Android channel.
+
 ## Unreleased — Mapbox map (staging, November 2026)
 
 Published to staging 22 Nov (14:12, update 864a346a): over-the-air update (no new APK), bundled with the

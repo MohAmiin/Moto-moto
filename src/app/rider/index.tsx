@@ -15,6 +15,7 @@ import { useAvailability } from '@/lib/rider-availability-context';
 import { useRiderRequests } from '@/lib/rider-requests-context';
 import { ACTIVE_CITY, inCity } from '@/lib/service-area';
 import { supabase } from '@/lib/supabase';
+import { useUnread } from '@/lib/unread';
 
 /** Midnight at the start of the day `daysAgo` days before today, in local time. */
 function dayStart(daysAgo: number) {
@@ -62,6 +63,7 @@ export default function RiderHome() {
   // Deliveries this month (my_stats), for the figures row.
   const [delivered, setDelivered] = useState<number | null>();
   const now = useNow(30_000);
+  const unread = useUnread();
   // While paid membership is on, an expired or unpaid rider can't go online (the database refuses it too).
   const { membership, reload: reloadMembership } = useMyMembership();
   const blocked = needsPayment(membership?.status);
@@ -162,6 +164,10 @@ export default function RiderHome() {
       onStats={() => router.push('/rider/stats')}
       onAccount={() => router.navigate('/rider/account')}
       onMembership={() => router.push('/rider/membership')}
+      unreadNotifications={unread.notifications}
+      unreadMessages={unread.messages}
+      onNotifications={() => router.push('/rider/notifications')}
+      onContact={() => router.push('/rider/messages')}
     />
   );
 }

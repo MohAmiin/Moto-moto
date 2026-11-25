@@ -29,7 +29,7 @@ export default function RiderMembershipScreen() {
   );
 
   return (
-    <AdminScreen header={<DetailBar title={t('mem.sectionTitle')} />}>
+    <AdminScreen header={<DetailBar title={t('mem.sectionTitle')} home="/rider" />}>
       <MembershipView membership={membership} plans={plans} payments={payments} />
     </AdminScreen>
   );

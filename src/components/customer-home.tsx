@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 import { BrandLogo } from '@/components/brand-logo';
 import { HeroCard, HeroKicker, HeroTitle, RiderCallRow, RiderCard, Tracker } from '@/components/design';
 import { AdminButton, AdminIcon, AdminScreen, EmptyNote, Panel, SectionTitle } from '@/components/kit';
+import { NotificationBell } from '@/components/notifications-view';
 import { Monogram, Txt } from '@/components/ui';
 import { Radius, Shadow, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -45,6 +46,9 @@ export type CustomerHomeProps = {
   /** Rate prompt and "How it works" at the bottom. */
   footer?: ReactNode;
   onAccount: () => void;
+  /** The bell: unread notifications. */
+  unreadNotifications?: number;
+  onNotifications: () => void;
   onRequest: () => void;
   /** "Where do you need delivery?": the request screen, starting on the drop-off. */
   onWhere: () => void;
@@ -84,6 +88,7 @@ export function CustomerHomeView(p: CustomerHomeProps) {
             </Txt>
           </View>
           <View style={{ flex: 1 }} />
+          <NotificationBell count={p.unreadNotifications ?? 0} onPress={p.onNotifications} />
           <Pressable accessibilityRole="button" accessibilityLabel={t('tab.account')} onPress={p.onAccount} hitSlop={8}>
             <Monogram name={p.name} size={38} radius={19} />
           </Pressable>

@@ -6,6 +6,7 @@ import { useEffect } from 'react';
 import { Platform } from 'react-native';
 
 import { supabase } from '@/lib/supabase';
+import { refreshUnread, resetUnread } from '@/lib/unread';
 
 // Push notifications: riders hear about new requests, customers about their request.
 // Android needs Firebase (google-services.json in the build); without it, or in Expo Go, getting a token
@@ -13,6 +14,7 @@ import { supabase } from '@/lib/supabase';
 
 const TOKEN_KEY = 'jareeye.pushToken';
 const CHANNEL = 'requests';
+const NEWS_CHANNEL = 'news';
 const native = Platform.OS === 'android' || Platform.OS === 'ios';
 
 if (native) {
@@ -35,6 +37,11 @@ export async function registerForPush(language: string) {
         vibrationPattern: [0, 300, 200, 300],
         lightColor: '#FF6B0A',
       });
+      // News & offers from Jareeye: a normal, quieter channel people can mute on its own.
+      await Notifications.setNotificationChannelAsync(NEWS_CHANNEL, {
+        name: 'News & offers',
+        importance: Notifications.AndroidImportance.DEFAULT,
+      });
     }
     let { status } = await Notifications.getPermissionsAsync();
     if (status !== 'granted') status = (await Notifications.requestPermissionsAsync()).status;
@@ -54,6 +61,7 @@ export async function registerForPush(language: string) {
 
 /** Before signing out: this phone should stop getting this person's notifications. */
 export async function unregisterPush() {
+  resetUnread();
   if (!native) return;
   try {
     const token = await AsyncStorage.getItem(TOKEN_KEY);
@@ -88,6 +96,11 @@ export function usePushNotifications(userId: string | null | undefined, language
     open(Notifications.getLastNotificationResponse());
     Notifications.clearLastNotificationResponse();
     const sub = Notifications.addNotificationResponseReceivedListener(open);
-    return () => sub.remove();
+    // A message or notification arrived: the bell and message counts catch up.
+    const received = Notifications.addNotificationReceivedListener(() => refreshUnread());
+    return () => {
+      sub.remove();
+      received.remove();
+    };
   }, [ready, userId]);
 }

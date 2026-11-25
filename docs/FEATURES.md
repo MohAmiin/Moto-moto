@@ -12,6 +12,10 @@ customer and the rider agree the details on a phone call. Pilot: Android, Englis
 - **Sign in with phone number and a 6-digit PIN.** Wrong PINs are counted per number and per internet
   address; repeated mistakes lock sign-in for a while. PIN resets are confirmed by a phone call from staff.
 - **Language:** Somali or English (Arabic is hidden for the pilot).
+- **Notifications:** a bell with an unread badge on Home (customers and riders) opens the list of
+  notifications from Jareeye; a notification can open a screen (e.g. Request a moto, Membership).
+  **News & offers** can be switched off in Account; Important notifications always arrive.
+- **Contact Jareeye** in Account: WhatsApp or call the support number.
 - **Delete my account** in the app. Refused while a request you are part of is under review
   ("did not arrive"); staff resolve it first.
 
@@ -84,6 +88,12 @@ customer and the rider agree the details on a phone call. Pilot: Android, Englis
 
 - **Dashboard (phone):** riders online, delivered today, customers, pending applications; quick actions;
   riders waiting for approval with Approve (confirmed in the row) or Review.
+- **Messages (Inbox):** riders' messages to "Jareeye office", shared by all admins; unread first, count
+  on the dashboard; a push for each new message. Rider pages have Call, WhatsApp and Message.
+- **Send notification:** Important or News & offers, English and/or Somali, to everyone / customers /
+  riders / riders online / membership ending this week, optional screen to open, preview, confirm with
+  the number of recipients. At most 3 a day (all admins), logged. Rule: publish app updates first, send no
+  earlier than a day later (the screen reminds you).
 - **Danger zone** on every rider and customer page: Disable / Enable (reason required), Emergency disable
   for a rider on a job (cancels it, flags it for review, keeps evidence, tells the customer), and Delete
   (two steps). Never on admins or yourself; all in the admin log. Disabled people see "Your account is

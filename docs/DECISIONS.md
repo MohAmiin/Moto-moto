@@ -3,6 +3,31 @@
 Why things are the way they are. Newest first. Each entry: the decision, the reason, and what was
 rejected.
 
+## 2026-11-25 — Messages and notifications
+
+**One office inbox, not admin-to-rider chats.** Riders write to "Jareeye office"; any admin answers, and
+admins see which admin wrote what. Riders never see admin names. Text only for now (no photos: storage,
+moderation and privacy work for little gain).
+
+**Announcements are notifications.** A rider announcement is a notification to a rider audience, so there
+is one list (the bell), one send screen and one log, instead of two systems.
+
+**Two categories.** Important always arrives; News & offers respects a switch in Account (on by default),
+checked before sending, so the confirm count is the real number.
+
+**Limits.** At most 3 sends in any 24 hours across all admins (locked so two admins can't both pass it),
+confirm with the count, every send logged. Screens to open come from a fixed list that must fit the
+audience (a rider can't be sent to Request a moto).
+
+**No live connection for counts.** Unread counts refresh when a screen opens, when a push arrives and
+after reading; threads refresh every 30 s while open. Cheaper than realtime for a small team.
+
+**Pushes in batches of 100**, Expo's limit per request; before, one large send would have been refused.
+
+**Publish first, broadcast a day later.** Phones on an older update can't open the new screens; the send
+screen reminds admins when the running update is less than 24 hours old (rejected: blocking sends, since
+the admin's phone can't know what other phones run).
+
 ## 2026-11-22 — Mapbox map, no place search yet
 
 **Mapbox raster tiles in the existing Leaflet map**, not the Mapbox SDK: no new APK, the same map code on

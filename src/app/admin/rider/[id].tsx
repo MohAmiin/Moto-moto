@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { RefreshControl, StyleSheet, View } from 'react-native';
+import { Linking, RefreshControl, StyleSheet, View } from 'react-native';
 
 import { AdminHistory } from '@/components/admin/admin-history';
 import { CodeEntry } from '@/components/admin/code-entry';
@@ -27,7 +27,9 @@ import {
   type OnlineRider,
   type RiderHistoryEvent,
 } from '@/lib/admin';
+import { telUrl } from '@/lib/call-log';
 import { formatPhone } from '@/lib/format';
+import { whatsappUrl } from '@/lib/notify';
 import { useI18n } from '@/lib/i18n';
 import { fetchRequirePhoneCheck, ratingLabel, riderCode } from '@/lib/rider';
 import { errorKey, supabase } from '@/lib/supabase';
@@ -162,6 +164,16 @@ export default function RiderDetail() {
                   {live ? <Badge label={t(onlineLabel(live).label)} tone={onlineLabel(live).tone} /> : null}
                 </View>
               </View>
+            </View>
+            {/* Contact the rider: the phone's dialer, WhatsApp, or the in-app thread as "Jareeye office". */}
+            <View style={styles.actions}>
+              {app.profile?.phone ? (
+                <>
+                  <AdminButton title={t('ct.callShort')} kind="outline" icon="phone" onPress={() => Linking.openURL(telUrl(app.profile!.phone!))} style={{ flex: 1 }} />
+                  <AdminButton title="WhatsApp" kind="outline" icon="whatsapp" onPress={() => Linking.openURL(whatsappUrl(app.profile!.phone!, ''))} style={{ flex: 1 }} />
+                </>
+              ) : null}
+              <AdminButton title={t('ct.messageShort')} kind="outline" icon="message" onPress={() => router.push(`/admin/messages/${app.user_id}`)} style={{ flex: 1 }} />
             </View>
           </Panel>
 

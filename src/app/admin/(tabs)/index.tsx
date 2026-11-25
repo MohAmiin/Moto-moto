@@ -37,6 +37,7 @@ import {
 } from '@/lib/admin';
 import { formatPhone } from '@/lib/format';
 import { fetchMembershipSettings, fetchMemberships, needsPayment } from '@/lib/membership';
+import { fetchInboxUnread } from '@/lib/office';
 import { fetchRequestStats } from '@/lib/requests';
 import { useI18n, type TKey } from '@/lib/i18n';
 import { markStartup } from '@/lib/startup-timing';
@@ -169,8 +170,14 @@ export default function Overview() {
     markStartup('data');
   }, []);
 
-  useAdminRefresh(load, 'admin-overview');
-  const pull = usePullToRefresh(load);
+  // Riders waiting for an answer in the Inbox; an extra, the dashboard works without it.
+  const [unreadThreads, setUnreadThreads] = useState(0);
+  const loadAll = useCallback(() => {
+    fetchInboxUnread().then(setUnreadThreads, () => {});
+    return load();
+  }, [load]);
+  useAdminRefresh(loadAll, 'admin-overview');
+  const pull = usePullToRefresh(loadAll);
 
   // Riders reporting online (available or busy).
   const onlineCount: Metric = online === undefined ? undefined : online === null ? null : online.length;
@@ -220,6 +227,10 @@ export default function Overview() {
         <Tile icon="riders" label={t('adm.qRiders')} onPress={() => router.navigate('/admin/riders')} />
         <Tile icon="delivery" label={t('adm.qRequests')} onPress={() => router.push('/admin/requests')} />
         <Tile icon="settings" label={t('adm.qSettings')} onPress={() => router.navigate('/admin/settings')} />
+      </View>
+      <View style={styles.tiles}>
+        <Tile icon="message" label={unreadThreads ? t('inbox.tileCount', { n: unreadThreads }) : t('inbox.title')} onPress={() => router.push('/admin/messages')} dark={!!unreadThreads} />
+        <Tile icon="megaphone" label={t('ntf.tile')} onPress={() => router.push('/admin/notify')} />
       </View>
 
       {pendingApps.length > 0 ? (

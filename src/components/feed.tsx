@@ -25,6 +25,11 @@ export const Icons = {
   idBadge: require('@/assets/icons/id-badge-2.png'),
   minus: require('@/assets/icons/minus.png'),
   fit: require('@/assets/icons/arrows-maximize.png'),
+  bell: require('@/assets/icons/bell.png'),
+  message: require('@/assets/icons/message-circle.png'),
+  whatsapp: require('@/assets/icons/brand-whatsapp.png'),
+  send: require('@/assets/icons/send.png'),
+  megaphone: require('@/assets/icons/speakerphone.png'),
 } as const;
 
 /** A single-colour icon from assets/icons. */

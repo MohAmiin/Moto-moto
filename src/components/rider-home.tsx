@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { MenuRow, StatusPill, type Presence } from '@/components/design';
+import { NotificationBell } from '@/components/notifications-view';
 import { AdminButton, AdminIcon, AdminScreen, Panel, type AdminIconName } from '@/components/kit';
 import { RiderAvatar } from '@/components/rider-avatar';
 import { Txt } from '@/components/ui';
@@ -47,6 +48,11 @@ export type RiderHomeProps = {
   onStats: () => void;
   onAccount: () => void;
   onMembership: () => void;
+  /** Unread notifications (the bell) and unread office messages (Contact Jareeye). */
+  unreadNotifications?: number;
+  unreadMessages?: number;
+  onNotifications: () => void;
+  onContact: () => void;
 };
 
 const PRESENCE: Record<RiderState, Presence> = { offline: 'offline', available: 'online', busy: 'busy', job: 'job' };
@@ -74,6 +80,7 @@ export function RiderHomeView(p: RiderHomeProps) {
           </Txt>
         </View>
         <StatusPill presence={PRESENCE[p.state]} label={pillLabel} />
+        <NotificationBell count={p.unreadNotifications ?? 0} onPress={p.onNotifications} />
       </View>
 
       {p.job}
@@ -131,6 +138,12 @@ export function RiderHomeView(p: RiderHomeProps) {
         <MenuRow icon="stats" title={t('st.title')} onPress={p.onStats} />
         <MenuRow icon="history" title={t('rx.myDeliveries')} onPress={p.onDeliveries} />
         <MenuRow icon="membership" title={t('rx.membership')} badge={p.membership} onPress={p.onMembership} />
+        <MenuRow
+          icon="message"
+          title={t('ct.title')}
+          badge={p.unreadMessages ? { label: t('ct.newCount', { n: p.unreadMessages }), tone: 'warning' } : null}
+          onPress={p.onContact}
+        />
         <MenuRow icon="person" title={t('rx.profileDocs')} onPress={p.onAccount} last />
       </Panel>
     </AdminScreen>
