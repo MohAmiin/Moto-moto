@@ -133,7 +133,9 @@ export function RiderHomeView(p: RiderHomeProps) {
 
       <Panel style={styles.status}>
         <View accessibilityLiveRegion="polite" style={{ gap: Spacing.three }}>
-          <StatusPill presence={PRESENCE[p.state]} label={pillLabel} />
+          <View style={{ alignSelf: 'flex-start' }}>
+            <StatusPill presence={PRESENCE[p.state]} label={pillLabel} />
+          </View>
           {p.state === 'busy' ? (
             <View style={styles.ringBox}>
               <ProgressRing size={RING} stroke={10} progress={p.busyFraction ?? 1} color={theme.primary} track={theme.surfaceMuted}>
@@ -196,7 +198,7 @@ export function RiderHomeView(p: RiderHomeProps) {
       <View style={styles.tiles}>
         <SmallTile value={fig(p.callsToday)} label={t('rx.figCallsToday')} />
         <SmallTile value={fig(p.rating)} label={t('rider.statRating')} />
-        <SmallTile value={p.district ?? '–'} label={t('common.district')} />
+        <SmallTile value={p.district ?? '–'} label={t('common.district')} small />
       </View>
 
       <Panel padded={false}>
@@ -215,11 +217,11 @@ export function RiderHomeView(p: RiderHomeProps) {
   );
 }
 
-function SmallTile({ value, label }: { value: string; label: string }) {
+function SmallTile({ value, label, small = false }: { value: string; label: string; small?: boolean }) {
   const theme = useTheme();
   return (
     <View style={[styles.tile, { backgroundColor: theme.surface, borderColor: theme.hairline }]} accessible accessibilityLabel={`${label}: ${value}`}>
-      <Txt style={styles.tileValue} numberOfLines={1} adjustsFontSizeToFit>
+      <Txt style={[styles.tileValue, small && styles.tileValueSmall]} numberOfLines={small ? 2 : 1} adjustsFontSizeToFit>
         {value}
       </Txt>
       <Txt variant="muted" style={styles.tileLabel} numberOfLines={2}>
@@ -252,5 +254,6 @@ const styles = StyleSheet.create({
   tiles: { flexDirection: 'row', gap: Spacing.two },
   tile: { flex: 1, borderWidth: 1, borderRadius: Radius.tile, padding: Spacing.three - 2, gap: 2, minHeight: 88, justifyContent: 'flex-end' },
   tileValue: { fontSize: 24, lineHeight: 30, fontWeight: '700', fontVariant: ['tabular-nums'], letterSpacing: -0.4 },
+  tileValueSmall: { fontSize: 16, lineHeight: 21 },
   tileLabel: { fontSize: 12, lineHeight: 16, fontWeight: '600' },
 });

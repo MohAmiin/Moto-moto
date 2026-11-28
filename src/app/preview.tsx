@@ -24,6 +24,7 @@ import { riderPoints } from '@/components/live-map/points';
 import { useI18n } from '@/lib/i18n';
 import { MyStatsView } from '@/components/my-stats';
 import { RiderHomeView, type RiderState } from '@/components/rider-home';
+import { SchemeProvider } from '@/hooks/use-color-scheme';
 import type { StatsPeriod } from '@/lib/requests';
 import type { MyMembership } from '@/lib/membership';
 import type {
@@ -244,6 +245,7 @@ function RiderPreview({ state }: { state: RiderState }) {
     job: ['On a job', 'Customers don\'t see you until it\'s delivered.'],
   }[state];
   return (
+    <SchemeProvider scheme="dark">
     <RiderHomeView
       name="Sample Rider A"
       photoPath={null}
@@ -257,6 +259,10 @@ function RiderPreview({ state }: { state: RiderState }) {
       deliveries={12}
       callsToday={4}
       rating="4.8"
+      district="Koodbuur"
+      minutesLeft={12}
+      busyFraction={12 / 45}
+      week={[true, false, true, true, false, true, false]}
       membership={{ label: 'Active', tone: 'success' }}
       onGoOnline={noop}
       onGoOffline={noop}
@@ -271,6 +277,7 @@ function RiderPreview({ state }: { state: RiderState }) {
       onNotifications={noop}
       onContact={noop}
     />
+    </SchemeProvider>
   );
 }
 
@@ -418,7 +425,7 @@ export default function Preview() {
       riders={riders}
       hasPosition
       avgAcceptSeconds={64}
-      renderMap={(height) => <LiveMap data={{ me: { lat: 9.56, lng: 44.065, label: 'You' }, riders: riderPoints(riders, t), corner: 'topleft' }} height={height} rounded={false} />}
+      renderMap={(height) => <LiveMap data={{ me: { lat: 9.56, lng: 44.065, label: 'You' }, riders: riderPoints(riders, t), corner: 'bottomleft' }} height={height} rounded={false} />}
       selectedId={all ? 'r2' : null}
       onSelect={noop}
       startExpanded={!!all}
