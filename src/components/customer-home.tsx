@@ -1,5 +1,5 @@
 import { useMemo, useState, type ReactNode } from 'react';
-import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import { HeroCard, HeroKicker, HeroTitle, RiderCallRow, Tracker } from '@/components/design';
 import { AdminButton, AdminIcon, AdminScreen, EmptyNote, FilterChips, Panel } from '@/components/kit';
@@ -331,7 +331,8 @@ function RequestHero({
   // card as one button with Call as an extra action (a button inside a button can't be reached on its own).
   return (
     <Pressable
-      accessibilityRole="button"
+      // On the web a "button" role becomes an HTML <button>, which can't contain the Call button.
+      accessibilityRole={Platform.OS === 'web' ? undefined : 'button'}
       accessibilityLabel={t('hm.openRequestLabel', { code: code ?? '', status: statusText })}
       accessibilityActions={call && d?.rider_name ? [{ name: 'call', label: t('home.callName', { name: d.rider_name }) }] : undefined}
       onAccessibilityAction={(e) => {
