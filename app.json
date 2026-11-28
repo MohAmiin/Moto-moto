@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Jareeye",
+    "name": "Jareeye Moto",
     "slug": "jareeye",
     "version": "1.0.0",
     "orientation": "portrait",
@@ -13,7 +13,7 @@
     },
     "android": {
       "adaptiveIcon": {
-        "backgroundColor": "#FFFFFF",
+        "backgroundColor": "#F2661C",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
@@ -22,6 +22,12 @@
       "package": "so.jareeye.app",
       "permissions": [
         "android.permission.CALL_PHONE"
+      ],
+      "blockedPermissions": [
+        "android.permission.RECORD_AUDIO",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.SYSTEM_ALERT_WINDOW"
       ]
     },
     "web": {
@@ -33,9 +39,13 @@
       [
         "expo-splash-screen",
         {
-          "backgroundColor": "#FFFFFF",
+          "backgroundColor": "#F2661C",
           "image": "./assets/images/splash-icon.png",
-          "imageWidth": 220
+          "imageWidth": 200,
+          "dark": {
+            "backgroundColor": "#121110",
+            "image": "./assets/images/splash-icon-dark.png"
+          }
         }
       ],
       [
@@ -54,7 +64,7 @@
         "expo-notifications",
         {
           "icon": "./assets/images/notification-icon.png",
-          "color": "#0046B5",
+          "color": "#F2661C",
           "defaultChannel": "requests"
         }
       ]
@@ -73,7 +83,9 @@
       "policy": "fingerprint"
     },
     "updates": {
-      "url": "https://u.expo.dev/c731ec0f-5c89-4ab6-a95c-8972d62bcadd"
+      "url": "https://u.expo.dev/c731ec0f-5c89-4ab6-a95c-8972d62bcadd",
+      "checkAutomatically": "ON_ERROR_RECOVERY",
+      "fallbackToCacheTimeout": 0
     }
   }
 }
