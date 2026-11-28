@@ -96,7 +96,7 @@ export default function Resets() {
         items.map((r) => {
           const name = r.full_name ?? formatPhone(r.phone);
           return (
-            <Panel key={r.id}>
+            <Panel key={r.id} style={{ backgroundColor: theme.accentSoft, borderColor: theme.accentSoft }}>
               <View style={styles.head}>
                 <RiderAvatar name={name} photoPath={r.photo_path} size={44} round />
                 <View style={{ flex: 1, gap: 2 }}>
@@ -130,6 +130,6 @@ export default function Resets() {
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 4 },
-  name: { fontSize: 16, lineHeight: 22, fontWeight: '500' },
+  name: { fontSize: 17, lineHeight: 22, fontWeight: '700' },
   small: { fontSize: 13, lineHeight: 18 },
 });

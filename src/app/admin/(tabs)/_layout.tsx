@@ -1,4 +1,7 @@
 import { Tabs } from 'expo-router/tabs';
+import { Platform, useWindowDimensions } from 'react-native';
+
+import { AdminSidebar } from '@/components/admin/admin-sidebar';
 
 import { AdminIcon } from '@/components/kit';
 import { Fonts } from '@/constants/theme';
@@ -8,10 +11,15 @@ import { useI18n } from '@/lib/i18n';
 export default function AdminTabs() {
   const theme = useTheme();
   const { t } = useI18n();
+  const { width } = useWindowDimensions();
+  // Wide screens (the web on a computer) get an ink sidebar instead of the bottom tab bar.
+  const wide = Platform.OS === 'web' && width >= 1000;
   return (
     <Tabs
+      tabBar={wide ? (props) => <AdminSidebar {...props} /> : undefined}
       screenOptions={{
         headerShown: false,
+        tabBarPosition: wide ? 'left' : 'bottom',
         tabBarActiveTintColor: theme.text,
         tabBarInactiveTintColor: theme.textSecondary,
         tabBarStyle: { backgroundColor: theme.surface, borderTopColor: theme.hairline, borderTopWidth: 1 },

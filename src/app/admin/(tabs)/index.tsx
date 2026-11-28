@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, RefreshControl, StyleSheet, View } from 'react-native';
+import { Linking, Platform, Pressable, RefreshControl, StyleSheet, useWindowDimensions, View } from 'react-native';
 
 import {
   AdminIcon,
@@ -9,8 +9,8 @@ import {
   ListRow,
   Panel,
   SectionTitle,
-  StatCard,
-  TopBar,
+  Segmented,
+  AdminButton,
   type AdminIconName,
   type Metric,
 } from '@/components/kit';
@@ -19,8 +19,12 @@ import { Tile } from '@/components/design';
 import { RiderAvatar } from '@/components/rider-avatar';
 import { LiveMap, type LiveMapData } from '@/components/live-map';
 import { riderPoints } from '@/components/live-map/points';
+import { BrandLogo } from '@/components/brand-logo';
 import { Txt } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Colors, Radius, Spacing, Type } from '@/constants/theme';
+import { telUrl } from '@/lib/call-log';
+import { formatDate } from '@/lib/dates';
+import { riderCode } from '@/lib/rider';
 import { useTheme } from '@/hooks/use-theme';
 import {
   approveRiders,
@@ -125,6 +129,10 @@ export default function Overview() {
   const [customers, setCustomers] = useState<Metric>();
   const [callsToday, setCallsToday] = useState<Metric>();
   const [deliveredToday, setDeliveredToday] = useState<Metric>();
+  const [requestsToday, setRequestsToday] = useState<Metric>();
+  const [tab, setTab] = useState<'apps' | 'pin' | 'online'>('apps');
+  const { width } = useWindowDimensions();
+  const wide = Platform.OS === 'web' && width >= 1000;
   const [activity, setActivity] = useState<Activity[] | null>();
   const [failed, setFailed] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -144,8 +152,14 @@ export default function Overview() {
     ]);
     // Deliveries today come from the request figures; a failure leaves the rest alone.
     fetchRequestStats(new Date(startOfToday()))
-      .then((x) => setDeliveredToday(x?.delivered ?? 0))
-      .catch(() => setDeliveredToday((prev) => (prev === undefined ? null : prev)));
+      .then((x) => {
+        setDeliveredToday(x?.delivered ?? 0);
+        setRequestsToday(x?.sent ?? 0);
+      })
+      .catch(() => {
+        setDeliveredToday((prev) => (prev === undefined ? null : prev));
+        setRequestsToday((prev) => (prev === undefined ? null : prev));
+      });
     // Memberships are an extra: a failure here leaves the rest of the overview alone.
     Promise.all([fetchMembershipSettings(), fetchMemberships()])
       .then(([settings, all]) =>
@@ -191,6 +205,9 @@ export default function Overview() {
   const approved = new Set((apps ?? []).filter((x) => x.status === 'approved').map((x) => x.user_id));
   const renewList = renew?.filter((m) => approved.has(m.user_id)) ?? null;
   const renewCount = renewList ? renewList.length : 0;
+  const approvedCount: Metric = apps === undefined ? undefined : apps === null ? null : approved.size;
+  const waitingForYou: Metric = typeof pending === 'number' && typeof resetCount === 'number' ? pending + resetCount : pending === null || resetCount === null ? null : undefined;
+  const show = (v: Metric) => (v === undefined ? '…' : v === null ? '–' : String(v));
   const mapData = useMemo<LiveMapData>(() => ({ me: null, riders: riderPoints(online ?? [], t) }), [online, t]);
 
   const names = (list: (string | null | undefined)[]) => {
@@ -200,25 +217,126 @@ export default function Overview() {
 
   return (
     <AdminScreen
-      header={<TopBar title={t('adm.dashboard')} subtitle="Jareeye Moto Delivery" />}
       refreshControl={<RefreshControl refreshing={pull.refreshing} onRefresh={pull.onRefresh} tintColor={theme.textSecondary} />}>
+      {/* Ink header: logo, Admin pill and the four figures (one row of four on a wide screen). */}
+      <View style={[styles.inkHead, { backgroundColor: INK.canvas }]}>
+        {wide ? null : (
+          <View style={styles.inkBar}>
+            <BrandLogo variant="full" on="dark" style={styles.inkLogo} label="Jareeye Moto Delivery" />
+            <View style={[styles.adminPill, { borderColor: INK.border }]}>
+              <Txt style={[styles.adminPillText, { color: INK.text }]}>{t('adm.adminPill')}</Txt>
+            </View>
+          </View>
+        )}
+        <View style={[styles.inkGrid, wide && { flexWrap: 'nowrap' }]}>
+          <InkTile
+            value={`${show(onlineCount)} / ${show(approvedCount)}`}
+            label={t('adm.onlineApproved')}
+            wide={wide}
+            onPress={() => router.navigate({ pathname: '/admin/riders', params: { filter: 'online' } })}
+          />
+          <InkTile value={show(callsToday)} label={t('adm.callsToday')} wide={wide} />
+          <InkTile value={show(requestsToday)} label={t('adm.requestsToday')} wide={wide} onPress={() => router.push('/admin/requests')} />
+          <InkTile value={show(waitingForYou)} label={t('adm.waitingForYou')} wide={wide} orange onPress={() => setTab(pending ? 'apps' : 'pin')} />
+        </View>
+      </View>
       {failed ? <ConnectionBanner message={t('admin.loadFailed')} onRetry={load} retrying={refreshing} /> : null}
 
-      <View style={styles.grid}>
-        <StatCard icon="riders" label={t('adm.statOnline')} value={onlineCount} tone="success" onPress={() => router.navigate({ pathname: '/admin/riders', params: { filter: 'online' } })} />
-        <StatCard icon="delivery" label={t('adm.statDeliveredToday')} value={deliveredToday} tone="primary" onPress={() => router.push('/admin/requests')} />
-        <StatCard icon="customers" label={t('adm.statCustomers')} value={customers} tone="neutral" onPress={() => router.navigate('/admin/customers')} />
-        <StatCard icon="document" label={t('adm.statPending')} value={pending} tone={pending ? 'accent' : 'neutral'} onPress={() => router.navigate({ pathname: '/admin/riders', params: { filter: 'pending' } })} />
-      </View>
+      <Segmented
+        options={[
+          { id: 'apps' as const, label: t('adm.segApps'), count: typeof pending === 'number' ? pending : undefined },
+          { id: 'pin' as const, label: t('adm.segPin'), count: typeof resetCount === 'number' ? resetCount : undefined },
+          { id: 'online' as const, label: t('adm.segOnline'), count: typeof onlineCount === 'number' ? onlineCount : undefined },
+        ]}
+        value={tab}
+        onChange={setTab}
+      />
+
+      {tab === 'apps' ? (
+        apps === undefined ? (
+          <Panel>
+            <EmptyNote icon="clock" title={t('common.loading')} />
+          </Panel>
+        ) : pendingApps.length === 0 ? (
+          <Panel>
+            <EmptyNote icon="check" title={t('adm.noneWaiting')} />
+          </Panel>
+        ) : (
+          <>
+            <LeadApplication app={pendingApps[0]} onDone={load} />
+            {pendingApps.length > 1 ? (
+              <Panel padded={false}>
+                {pendingApps.slice(1, 6).map((a, i, list) => (
+                  <PendingRider key={a.user_id} app={a} last={i === list.length - 1} onDone={load} />
+                ))}
+              </Panel>
+            ) : null}
+            {pendingApps.length > 6 ? (
+              <AdminButton
+                title={t('hm.seeAll', { n: pendingApps.length })}
+                kind="outline"
+                onPress={() => router.navigate({ pathname: '/admin/riders', params: { filter: 'pending' } })}
+              />
+            ) : null}
+          </>
+        )
+      ) : tab === 'pin' ? (
+        resets === undefined ? (
+          <Panel>
+            <EmptyNote icon="clock" title={t('common.loading')} />
+          </Panel>
+        ) : !resets || resets.length === 0 ? (
+          <Panel>
+            <EmptyNote icon="key" title={resets === null ? t('adm.failedShort') : t('admin.noResets')} />
+          </Panel>
+        ) : (
+          resets.map((r) => (
+            <View key={r.id} style={[styles.resetCard, { backgroundColor: theme.accentSoft }]}>
+              <Txt style={[styles.resetHint, { color: theme.accentText }]}>{t('adm.resetHintShort')}</Txt>
+              <Txt style={styles.resetName}>{r.full_name ?? formatPhone(r.phone)}</Txt>
+              <Txt style={styles.resetPhone}>{formatPhone(r.phone)}</Txt>
+              <View style={styles.resetButtons}>
+                <AdminButton title={t('ct.call')} kind="outline" icon="phone" onPress={() => Linking.openURL(telUrl(r.phone))} style={{ flex: 1 }} />
+                <AdminButton title={t('adm.approvePin')} kind="dark" onPress={() => router.push('/admin/resets')} style={{ flex: 1 }} />
+              </View>
+            </View>
+          ))
+        )
+      ) : online === undefined ? (
+        <Panel>
+          <EmptyNote icon="clock" title={t('common.loading')} />
+        </Panel>
+      ) : !online || online.length === 0 ? (
+        <Panel>
+          <EmptyNote icon="riders" title={online === null ? t('adm.failedShort') : t('admin.noOnline')} body={online === null ? undefined : t('adm.noOnlineBody')} />
+        </Panel>
+      ) : (
+        <Panel padded={false}>
+          {online.map((o, i) => (
+            <ListRow
+              key={o.id}
+              leading={<RiderAvatar name={o.full_name} photoPath={o.photo_path} size={40} />}
+              title={o.full_name}
+              subtitle={[riderCode(o.rider_number), o.area].filter(Boolean).join(' · ')}
+              trailing={
+                <Txt style={[styles.presence, { color: o.is_busy ? theme.warning : theme.success }]}>{o.is_busy ? t('rx.pillBusy') : t('adm.free')}</Txt>
+              }
+              onPress={() => router.push({ pathname: '/admin/rider/[id]', params: { id: o.id } })}
+              last={i === online.length - 1}
+            />
+          ))}
+        </Panel>
+      )}
+
       <View style={[styles.secondary, { borderColor: theme.hairline, backgroundColor: theme.surface }]}>
-        <AdminIcon name="phone" size={16} color={theme.textSecondary} />
+        <AdminIcon name="delivery" size={16} color={theme.textSecondary} />
         <Txt variant="muted" style={styles.secondaryLabel} numberOfLines={1}>
           {t('adm.secondaryLine', { busy: busy == null ? '–' : busy, available: available == null ? '–' : available })}
         </Txt>
         <Txt variant="muted" style={styles.secondaryLabel2}>
-          {t('adm.callsToday')}
+          {t('adm.statDeliveredToday')}
         </Txt>
-        <Txt style={styles.secondaryValue}>{callsToday === undefined ? '…' : callsToday === null ? t('adm.failedShort') : callsToday}</Txt>
+        <Txt style={styles.secondaryValue}>{show(deliveredToday)}</Txt>
       </View>
 
       <SectionTitle title={t('adm.quick')} />
@@ -232,20 +350,6 @@ export default function Overview() {
         <Tile icon="message" label={unreadThreads ? t('inbox.tileCount', { n: unreadThreads }) : t('inbox.title')} onPress={() => router.push('/admin/messages')} dark={!!unreadThreads} />
         <Tile icon="megaphone" label={t('ntf.tile')} onPress={() => router.push('/admin/notify')} />
       </View>
-
-      {pendingApps.length > 0 ? (
-        <>
-          <SectionTitle
-            title={t('adm.waiting', { n: pendingApps.length })}
-            action={{ label: t('hm.seeAllShort'), onPress: () => router.navigate({ pathname: '/admin/riders', params: { filter: 'pending' } }) }}
-          />
-          <Panel padded={false}>
-            {pendingApps.slice(0, 3).map((a, i, list) => (
-              <PendingRider key={a.user_id} app={a} last={i === list.length - 1} onDone={load} />
-            ))}
-          </Panel>
-        </>
-      ) : null}
 
       <SectionTitle title={t('adm.attention')} />
       <Panel padded={false}>
@@ -288,10 +392,16 @@ export default function Overview() {
       <SectionTitle title={t('rq.admTitle')} />
       <Panel padded={false}>
         <ListRow
-          leading={<AdminIcon name="delivery" size={20} color={theme.primaryText} />}
+          leading={<AdminIcon name="delivery" size={20} color={theme.text} />}
           title={t('rq.admOpen')}
           subtitle={t('rq.admOpenSub')}
           onPress={() => router.push('/admin/requests')}
+        />
+        <ListRow
+          leading={<AdminIcon name="customers" size={20} color={theme.text} />}
+          title={t('adm.statCustomers')}
+          trailing={<Txt style={styles.secondaryValue}>{show(customers)}</Txt>}
+          onPress={() => router.navigate('/admin/customers')}
           last
         />
       </Panel>
@@ -401,6 +511,103 @@ function PendingRider({ app, last, onDone }: { app: Application; last: boolean; 
   );
 }
 
+/** A figure in the ink header; `orange` for the one that needs the admin. */
+function InkTile({ value, label, onPress, orange = false, wide }: { value: string; label: string; onPress?: () => void; orange?: boolean; wide: boolean }) {
+  const fg = orange ? INK.onPrimary : INK.text;
+  return (
+    <Pressable
+      accessibilityRole={onPress ? 'button' : undefined}
+      accessibilityLabel={`${label}: ${value}`}
+      disabled={!onPress}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.inkTile,
+        wide && { flexBasis: 0 },
+        { backgroundColor: orange ? INK.primary : INK.surface, borderColor: orange ? INK.primary : INK.hairline, opacity: pressed ? 0.85 : 1 },
+      ]}>
+      <Txt style={[styles.inkValue, { color: fg }]} numberOfLines={1} adjustsFontSizeToFit>
+        {value}
+      </Txt>
+      <Txt style={[styles.inkLabel, { color: orange ? INK.onPrimary : INK.textSecondary }]} numberOfLines={2}>
+        {label}
+      </Txt>
+    </Pressable>
+  );
+}
+
+/** The first application waiting: a big card with the details and Reject / Approve rider. */
+function LeadApplication({ app, onDone }: { app: Application; onDone: () => void }) {
+  const theme = useTheme();
+  const { t, locale } = useI18n();
+  const [confirm, setConfirm] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const name = app.profile?.full_name ?? '—';
+  const open = () => router.push({ pathname: '/admin/rider/[id]', params: { id: app.user_id } });
+
+  async function approve() {
+    setBusy(true);
+    try {
+      const [r] = await approveRiders([app.user_id]);
+      if (r?.ok) onDone();
+      else setMessage(t(r?.reason === 'phone_not_confirmed' ? 'rap.reasonPhone' : r?.reason === 'not_pending' ? 'rap.reasonNotPending' : 'rap.reasonFailed'));
+    } catch {
+      setMessage(t('rap.reasonFailed'));
+    } finally {
+      setBusy(false);
+      setConfirm(false);
+    }
+  }
+
+  const boxes = [
+    { label: t('common.plate'), value: app.plate || '—' },
+    { label: t('common.district'), value: app.district || '—' },
+    // The photo itself is on the rider's page.
+    { label: t('adm.idPhoto'), value: app.id_photo_path ? t('adm.view') : '—', link: !!app.id_photo_path },
+  ];
+  return (
+    <Panel style={styles.lead}>
+      <Pressable accessibilityRole="button" onPress={open} style={styles.leadHead}>
+        <RiderAvatar name={name} photoPath={app.profile?.photo_path ?? null} size={56} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt style={styles.leadName} numberOfLines={1}>
+            {name}
+          </Txt>
+          <Txt variant="muted" style={styles.leadMeta} numberOfLines={1}>
+            {[formatPhone(app.profile?.phone ?? null), formatDate(app.created_at, locale, { day: 'numeric', month: 'short' })].filter(Boolean).join(' · ')}
+          </Txt>
+        </View>
+      </Pressable>
+      <View style={styles.boxes}>
+        {boxes.map((b) => (
+          <Pressable
+            key={b.label}
+            disabled={!b.link}
+            onPress={open}
+            accessibilityRole={b.link ? 'link' : undefined}
+            style={[styles.box, { backgroundColor: theme.sand }]}>
+            <Txt style={[styles.boxLabel, { color: theme.textSecondary }]} numberOfLines={1}>
+              {b.label}
+            </Txt>
+            <Txt style={[styles.boxValue, b.link && { textDecorationLine: 'underline' }]} numberOfLines={1}>
+              {b.value}
+            </Txt>
+          </Pressable>
+        ))}
+      </View>
+      {message ? (
+        <Txt color="danger" style={{ fontSize: 13, lineHeight: 18 }}>
+          {message}
+        </Txt>
+      ) : null}
+      <View style={styles.leadButtons}>
+        <AdminButton title={confirm ? t('rq.keepIt') : t('admin.reject')} kind="outline" onPress={confirm ? () => setConfirm(false) : open} style={{ flex: 1 }} />
+        <AdminButton title={confirm ? t('adm.approveYes') : t('adm.approveRider')} onPress={confirm ? approve : () => setConfirm(true)} loading={busy} style={{ flex: 1.4 }} />
+      </View>
+    </Panel>
+  );
+}
+
 function SquareButton({ icon, label, color, bg, onPress }: { icon: AdminIconName; label: string; color: string; bg: string; onPress: () => void }) {
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={label} onPress={onPress} hitSlop={4} style={({ pressed }) => [styles.square, { backgroundColor: bg, opacity: pressed ? 0.8 : 1 }]}>
@@ -423,13 +630,39 @@ function CountDot({ value }: { value: Metric }) {
   const waiting = typeof value === 'number' && value > 0;
   return (
     <View style={[styles.count, { backgroundColor: waiting ? theme.accent : theme.surfaceMuted }]}>
-      <Txt style={[styles.countText, { color: waiting ? '#1A1206' : theme.textSecondary }]}>{value == null ? '–' : value}</Txt>
+      <Txt style={[styles.countText, { color: waiting ? theme.onPrimary : theme.textSecondary }]}>{value == null ? '–' : value}</Txt>
     </View>
   );
 }
 
+/** The header block is ink in both looks. */
+const INK = Colors.dark;
+
 const styles = StyleSheet.create({
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two + 2 },
+  inkHead: { marginHorizontal: -Spacing.three, marginTop: -Spacing.three, padding: Spacing.three, paddingTop: Spacing.three, gap: Spacing.three, borderBottomLeftRadius: Radius.large, borderBottomRightRadius: Radius.large },
+  inkBar: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  inkLogo: { height: 36 },
+  adminPill: { borderWidth: 1, borderRadius: Radius.pill, paddingHorizontal: 12, paddingVertical: 4 },
+  adminPillText: { fontSize: 12, lineHeight: 16, fontWeight: '700', letterSpacing: 0.5 },
+  inkGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
+  inkTile: { flexGrow: 1, flexBasis: '46%', minHeight: 96, borderRadius: Radius.tile, borderWidth: 1, padding: Spacing.three - 2, justifyContent: 'space-between', gap: 4 },
+  inkValue: { fontSize: 30, lineHeight: 36, fontWeight: '700', letterSpacing: -0.6, fontVariant: ['tabular-nums'] },
+  inkLabel: { fontSize: 12, lineHeight: 16, fontWeight: '600' },
+  resetCard: { borderRadius: Radius.card, padding: Spacing.three, gap: 4 },
+  resetHint: { fontSize: 13, lineHeight: 18, fontWeight: '600', marginBottom: Spacing.one },
+  resetName: { fontSize: 17, lineHeight: 22, fontWeight: '700' },
+  resetPhone: { fontSize: 15, lineHeight: 21, fontVariant: ['tabular-nums'], writingDirection: 'ltr' },
+  resetButtons: { flexDirection: 'row', gap: Spacing.two, marginTop: Spacing.two },
+  presence: { fontSize: 13, lineHeight: 18, fontWeight: '700' },
+  lead: { padding: Spacing.four - 4, gap: Spacing.three },
+  leadHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 4 },
+  leadName: { fontSize: 19, lineHeight: 24, fontWeight: '700' },
+  leadMeta: { fontSize: 13, lineHeight: 18 },
+  boxes: { flexDirection: 'row', gap: Spacing.two },
+  box: { flex: 1, borderRadius: 14, padding: Spacing.two + 2, gap: 2, minHeight: 56 },
+  boxLabel: { ...Type.label, fontSize: 10, lineHeight: 13 },
+  boxValue: { fontSize: 14, lineHeight: 19, fontWeight: '700' },
+  leadButtons: { flexDirection: 'row', gap: Spacing.two },
   secondary: {
     flexDirection: 'row',
     alignItems: 'center',
