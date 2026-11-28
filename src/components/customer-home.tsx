@@ -1,12 +1,12 @@
-import { useState, type ReactNode } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, useWindowDimensions, View } from 'react-native';
 
-import { BrandLogo } from '@/components/brand-logo';
-import { HeroCard, HeroKicker, HeroTitle, RiderCallRow, RiderCard, Tracker } from '@/components/design';
-import { AdminButton, AdminIcon, AdminScreen, EmptyNote, Panel, SectionTitle } from '@/components/kit';
+import { HeroCard, HeroKicker, HeroTitle, RiderCallRow, Tracker } from '@/components/design';
+import { AdminButton, AdminIcon, AdminScreen, EmptyNote, FilterChips, Panel } from '@/components/kit';
 import { NotificationBell } from '@/components/notifications-view';
-import { Monogram, Txt } from '@/components/ui';
-import { Radius, Shadow, Spacing } from '@/constants/theme';
+import { RiderAvatar } from '@/components/rider-avatar';
+import { LinkButton, Monogram, Txt } from '@/components/ui';
+import { Colors, MaxContentWidth, Radius, Shadow, Spacing, Type } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { minutesAway } from '@/lib/format';
 import { useI18n } from '@/lib/i18n';
@@ -16,8 +16,8 @@ import type { MotoRequestDetail, NearbyRider, RequestStatus } from '@/lib/types'
 
 /** Riders shown before "See all". */
 const FIRST = 3;
-/** "4 online within 2 km": the first wave's radius. */
-const NEAR_KM = 2;
+/** The ink card is dark in both looks. */
+const DARK = Colors.dark;
 
 /** "350 m" or "2.4 km". */
 export function shortDistance(km: number | null) {
@@ -58,9 +58,12 @@ export type CustomerHomeProps = {
   startExpanded?: boolean;
 };
 
+type Sort = 'nearest' | 'top';
+
 /**
- * Customer Home, map first: the riders around you with "Where do you need delivery?", the big orange
- * "Request a moto" (the main action), then nearby riders to call (the second option). An open request
+ * Customer Home, map first: a full-width map with your place and account floating on top, then a white
+ * sheet with "Riders near you": the nearest rider as a big ink card with an orange Call, the others as
+ * simple rows. "Request a moto" and "Where do you need delivery?" open the request flow. An open request
  * shows its tracker over the map.
  */
 export function CustomerHomeView(p: CustomerHomeProps) {
@@ -68,108 +71,233 @@ export function CustomerHomeView(p: CustomerHomeProps) {
   const { t } = useI18n();
   const { height: screen } = useWindowDimensions();
   const [all, setAll] = useState(!!p.startExpanded);
-  const list = p.riders ?? [];
-  const near = p.hasPosition ? list.filter((r) => r.distance_km != null && r.distance_km <= NEAR_KM).length : list.length;
-  const shown = all ? list : list.slice(0, FIRST);
-  const first = p.name.split(' ')[0];
-  // The map takes a good share of any phone (small Androids too), more with the tracker on top of it.
-  const mapHeight = Math.round(Math.min(460, Math.max(p.request ? 380 : 260, screen * (p.request ? 0.52 : 0.4))));
+  const [sort, setSort] = useState<Sort>('nearest');
+  const list = useMemo(() => {
+    const riders = p.riders ?? [];
+    if (sort === 'nearest') return riders;
+    // Top rated: best average first; new riders (no rating yet) last, nearest first among equals.
+    return [...riders].sort((a, b) => (b.rating ?? -1) - (a.rating ?? -1));
+  }, [p.riders, sort]);
+  const [lead, ...rest] = list;
+  const shown = all ? rest : rest.slice(0, FIRST);
+  const mapHeight = Math.round(Math.min(480, Math.max(p.request ? 400 : 300, screen * (p.request ? 0.55 : 0.42))));
   const avg = p.avgAcceptSeconds == null ? null : t('hm.avgValue', { n: Math.max(1, Math.round(p.avgAcceptSeconds / 60)) });
+  const onlineLine = p.riders === undefined ? null : t('hm.onlineIn', { n: list.length, area: p.place });
 
   return (
-    <AdminScreen>
-      <View style={styles.top}>
-        <View style={styles.topRow}>
-          <BrandLogo variant="mark" style={styles.mark} />
-          <View style={[styles.place, { backgroundColor: theme.surface, borderColor: theme.hairline }]}>
-            <AdminIcon name="pin" size={15} color={theme.primary} />
-            <Txt style={styles.placeText} numberOfLines={1}>
-              {p.place}
-            </Txt>
+    <AdminScreen bleed>
+      <View style={[styles.mapBox, { height: mapHeight + SHEET_OVERLAP, backgroundColor: theme.sand }]}>
+        <View style={{ height: mapHeight }}>{p.renderMap(mapHeight)}</View>
+        <View style={styles.floatRow} pointerEvents="box-none">
+          <View style={[styles.place, Shadow.float, { backgroundColor: theme.surface }]}>
+            <View style={[styles.youDot, { backgroundColor: theme.primary, borderColor: theme.surface }]} />
+            <View style={{ flexShrink: 1 }}>
+              <Txt style={[styles.placeLabel, { color: theme.textSecondary }]}>{t('map.yourLocation')}</Txt>
+              <Txt style={styles.placeText} numberOfLines={1}>
+                {p.place}
+              </Txt>
+            </View>
           </View>
           <View style={{ flex: 1 }} />
-          <NotificationBell count={p.unreadNotifications ?? 0} onPress={p.onNotifications} />
-          <Pressable accessibilityRole="button" accessibilityLabel={t('tab.account')} onPress={p.onAccount} hitSlop={8}>
-            <Monogram name={p.name} size={38} radius={19} />
+          <View style={[styles.floatCircle, Shadow.float, { backgroundColor: theme.surface }]}>
+            <NotificationBell count={p.unreadNotifications ?? 0} onPress={p.onNotifications} />
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('tab.account')}
+            onPress={p.onAccount}
+            hitSlop={4}
+            style={[styles.avatarRing, Shadow.float, { backgroundColor: theme.surface }]}>
+            <Monogram name={p.name} size={40} />
           </Pressable>
         </View>
-        <Txt style={styles.hello} accessibilityRole="header">
-          {t('hm.hello', { name: first })}
-        </Txt>
-        <Txt variant="muted" style={styles.helloSub}>
-          {t('hm.helloSub')}
-        </Txt>
-      </View>
-
-      <View style={[styles.mapBox, { height: mapHeight, backgroundColor: theme.surfaceMuted }]}>
-        {p.renderMap(mapHeight)}
         {p.request ? (
           <View style={styles.overTop} pointerEvents="box-none">
             <RequestHero request={p.request} onOpen={() => p.onOpenRequest(p.request!.id)} onCall={p.onCall} />
           </View>
         ) : null}
-        <Pressable
-          accessibilityRole="button"
-          onPress={p.request ? () => p.onOpenRequest(p.request!.id) : p.onWhere}
-          style={({ pressed }) => [styles.search, Shadow.card, { backgroundColor: theme.surface, opacity: pressed ? 0.9 : 1 }]}>
-          <AdminIcon name="pin" size={20} color={theme.primary} />
-          <Txt variant="muted" style={styles.searchText} numberOfLines={1}>
-            {t('hm.where')}
-          </Txt>
-        </Pressable>
       </View>
 
-      {p.request ? null : <AdminButton title={t('rq.title')} icon="moped" onPress={p.onRequest} style={styles.request} />}
+      <View style={[styles.sheet, Shadow.float, { backgroundColor: theme.surface }]}>
+        <View style={styles.sheetInner}>
+          <View style={[styles.grabber, { backgroundColor: theme.sand2 }]} />
+          <Pressable
+            accessibilityRole="button"
+            onPress={p.request ? () => p.onOpenRequest(p.request!.id) : p.onWhere}
+            style={({ pressed }) => [styles.search, { backgroundColor: theme.canvas, borderColor: theme.hairline, opacity: pressed ? 0.9 : 1 }]}>
+            <AdminIcon name="pin" size={20} color={theme.primary} />
+            <Txt variant="muted" style={styles.searchText} numberOfLines={1}>
+              {t('hm.where')}
+            </Txt>
+          </Pressable>
+          {p.request ? null : <AdminButton title={t('rq.title')} icon="moped" kind="dark" onPress={p.onRequest} />}
 
-      {p.notices}
+          {p.notices}
 
-      <SectionTitle
-        title={p.riders === undefined ? t('hm.ridersNear') : t('hm.ridersNearN', { n: list.length })}
-        action={list.length > FIRST ? { label: all ? t('hm.showLess') : t('hm.seeAllShort'), onPress: () => setAll((v) => !v) } : undefined}
-      />
-      {p.riders !== undefined && list.length > 0 ? (
-        <Txt variant="muted" style={styles.small}>
-          {[p.hasPosition ? t('hm.withinLine', { n: near, d: `${NEAR_KM} km` }) : null, avg ? t('hm.avgLine', { time: avg }) : null]
-            .filter(Boolean)
-            .join(' · ')}
-        </Txt>
-      ) : null}
+          <View style={{ gap: 4 }}>
+            <Txt style={styles.title} accessibilityRole="header">
+              {t('hm.ridersNear')}
+            </Txt>
+            {onlineLine ? (
+              <View style={styles.onlineRow}>
+                <View style={[styles.greenDot, { backgroundColor: theme.successDot }]} />
+                <Txt style={[styles.onlineText, { color: theme.success }]}>{onlineLine}</Txt>
+                {avg ? <Txt variant="muted" style={styles.onlineText}>{`· ${t('hm.avgLine', { time: avg })}`}</Txt> : null}
+              </View>
+            ) : null}
+          </View>
 
-      {p.riders !== undefined && list.length === 0 ? (
-        <Panel>
-          <EmptyNote icon="riders" title={t('home.noRiders')} body={t('cx.noRidersBody')} />
-        </Panel>
-      ) : (
-        <View style={styles.list}>
-          {shown.map((r) => {
-            const rating = shownRating(r.rating, r.rating_count);
-            const minutes = minutesAway(r.distance_km);
-            return (
-              <RiderCard
-                key={r.id}
-                name={r.full_name}
-                photoPath={r.photo_path}
-                code={riderCode(r.rider_number)}
-                rating={rating ? `★ ${rating} (${r.rating_count})` : t('rating.new')}
-                meta={[minutes != null ? t('hm.minAway', { n: minutes }) : null, shortDistance(r.distance_km) ?? r.area].filter(Boolean).join(' · ') || null}
-                callText={t('home.call')}
-                callLabel={t('home.callName', { name: r.full_name })}
-                onCall={r.phone ? () => p.onCall(r.id, r.phone!) : undefined}
-                onPress={() => p.onSelect(r.id)}
-                selected={p.selectedId === r.id}
-              />
-            );
-          })}
+          {list.length > 1 ? (
+            <FilterChips
+              options={[
+                { id: 'nearest' as const, label: t('home.filterNearest') },
+                { id: 'top' as const, label: t('home.filterTop') },
+              ]}
+              value={sort}
+              onChange={setSort}
+            />
+          ) : null}
+
+          {p.riders === undefined ? null : !lead ? (
+            <Panel>
+              <EmptyNote icon="riders" title={t('home.noRiders')} body={t('cx.noRidersBody')} />
+            </Panel>
+          ) : (
+            <>
+              <LeadRider rider={lead} sort={sort} onCall={p.onCall} onPress={() => p.onSelect(lead.id)} />
+              {shown.length > 0 ? (
+                <View style={[styles.rows, { borderColor: theme.hairline }]}>
+                  {shown.map((r, i) => (
+                    <RiderRow key={r.id} rider={r} selected={p.selectedId === r.id} last={i === shown.length - 1} onCall={p.onCall} onPress={() => p.onSelect(r.id)} />
+                  ))}
+                </View>
+              ) : null}
+              {rest.length > FIRST ? (
+                <View style={{ alignItems: 'center' }}>
+                  <LinkButton title={all ? t('hm.showLess') : t('hm.seeAll', { n: rest.length })} onPress={() => setAll((v) => !v)} />
+                </View>
+              ) : null}
+            </>
+          )}
+          {list.length > 0 && p.hasPosition ? (
+            <Txt variant="muted" style={styles.note}>
+              {t('hm.etaNote')}
+            </Txt>
+          ) : null}
+
+          {p.footer}
         </View>
-      )}
-      {list.length > 0 && p.hasPosition ? (
-        <Txt variant="muted" style={styles.note}>
-          {t('hm.etaNote')}
-        </Txt>
-      ) : null}
-
-      {p.footer}
+      </View>
     </AdminScreen>
+  );
+}
+
+/** How far the sheet's rounded top reaches up over the map. */
+const SHEET_OVERLAP = 24;
+
+/** The suggested rider: a big ink card with an orange avatar, three figures and an orange Call. */
+function LeadRider({
+  rider: r,
+  sort,
+  onCall,
+  onPress,
+}: {
+  rider: NearbyRider;
+  sort: Sort;
+  onCall: (riderId: string, phone: string) => void;
+  onPress: () => void;
+}) {
+  const { t } = useI18n();
+  const rating = shownRating(r.rating, r.rating_count);
+  const minutes = minutesAway(r.distance_km);
+  const first = r.full_name.split(' ')[0];
+  const figures = [
+    { value: shortDistance(r.distance_km) ?? r.area ?? '—', label: t('hm.statDistance') },
+    { value: minutes != null ? t('hm.etaShort', { n: minutes }) : '—', label: t('hm.statReach') },
+    { value: rating ? `★ ${rating}` : t('rating.new'), label: t('hm.statRating') },
+  ];
+  return (
+    <View style={[styles.lead, { backgroundColor: DARK.canvas }]}>
+      <Pressable accessibilityRole="button" onPress={onPress} style={styles.leadTop}>
+        <RiderAvatar name={r.full_name} photoPath={r.photo_path} size={56} highlight />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt style={[styles.kicker, { color: DARK.primary }]}>{sort === 'nearest' ? t('hm.nearestToYou') : t('home.filterTop')}</Txt>
+          <Txt style={[styles.leadName, { color: DARK.text }]} numberOfLines={1}>
+            {r.full_name}
+          </Txt>
+          <Txt style={[styles.leadMeta, { color: DARK.textSecondary }]} numberOfLines={1}>
+            {[riderCode(r.rider_number), r.plate].filter(Boolean).join(' · ')}
+          </Txt>
+        </View>
+      </Pressable>
+      <View style={[styles.figures, { borderColor: DARK.hairline }]}>
+        {figures.map((f, i) => (
+          <View key={f.label} style={[styles.figure, i > 0 && { borderLeftWidth: 1, borderLeftColor: DARK.hairline }]}>
+            <Txt style={[styles.figureValue, { color: DARK.text }]} numberOfLines={1}>
+              {f.value}
+            </Txt>
+            <Txt style={[styles.figureLabel, { color: DARK.textSecondary }]} numberOfLines={1}>
+              {f.label}
+            </Txt>
+          </View>
+        ))}
+      </View>
+      {r.phone ? (
+        <AdminButton
+          title={t('home.callName', { name: first })}
+          icon="phone"
+          onPress={() => onCall(r.id, r.phone!)}
+          style={styles.leadCall}
+        />
+      ) : null}
+    </View>
+  );
+}
+
+/** Another rider: avatar, name, "1.1 km · 4 min · ★ 4.6" and a round outline call button. */
+function RiderRow({
+  rider: r,
+  selected,
+  last,
+  onCall,
+  onPress,
+}: {
+  rider: NearbyRider;
+  selected: boolean;
+  last: boolean;
+  onCall: (riderId: string, phone: string) => void;
+  onPress: () => void;
+}) {
+  const theme = useTheme();
+  const { t } = useI18n();
+  const rating = shownRating(r.rating, r.rating_count);
+  const minutes = minutesAway(r.distance_km);
+  const meta = [shortDistance(r.distance_km) ?? r.area, minutes != null ? t('hm.etaShort', { n: minutes }) : null, rating ? `★ ${rating}` : t('rating.new')]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <View style={[styles.row, !last && { borderBottomWidth: 1, borderBottomColor: theme.hairline }, selected && { backgroundColor: theme.canvas }]}>
+      <Pressable accessibilityRole="button" onPress={onPress} style={styles.rowMain}>
+        <RiderAvatar name={r.full_name} photoPath={r.photo_path} size={44} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt style={styles.rowName} numberOfLines={1}>
+            {r.full_name}
+          </Txt>
+          <Txt variant="muted" style={styles.rowMeta} numberOfLines={1}>
+            {meta}
+          </Txt>
+        </View>
+      </Pressable>
+      {r.phone ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={t('home.callName', { name: r.full_name })}
+          onPress={() => onCall(r.id, r.phone!)}
+          style={({ pressed }) => [styles.roundCall, { borderColor: theme.border, opacity: pressed ? 0.7 : 1 }]}>
+          <AdminIcon name="phone" size={18} color={theme.text} />
+        </Pressable>
+      ) : null}
+    </View>
   );
 }
 
@@ -198,7 +326,7 @@ function RequestHero({
   const minutes = riderAt && target ? minutesAway(kmBetween(riderAt, target)) : null;
 
   return (
-    <HeroCard style={Shadow.card}>
+    <HeroCard style={Shadow.float}>
       <HeroKicker text={t('hm.yourMoto', { status: statusText })} icon="open" onPress={onOpen} label={`${t('hm.openRequest')}: ${statusText}`} />
       <HeroTitle>{d ? requestCode(d.number) : status === 'delivered' ? t('rq.openRate') : t('rq.openSearching')}</HeroTitle>
       <Tracker steps={steps} current={Math.min(STEP[status], 3)} done={status === 'delivered'} />
@@ -218,30 +346,39 @@ function RequestHero({
 }
 
 const styles = StyleSheet.create({
-  top: { gap: 2 },
-  topRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginBottom: Spacing.two },
-  mark: { height: 28 },
-  place: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1, borderRadius: Radius.pill, paddingHorizontal: 12, minHeight: 36, maxWidth: 200 },
-  placeText: { fontSize: 14, lineHeight: 19, fontWeight: '500' },
-  hello: { fontSize: 26, lineHeight: 32, fontWeight: '500' },
-  helloSub: { fontSize: 15, lineHeight: 21 },
-  mapBox: { borderRadius: Radius.large, overflow: 'hidden' },
-  overTop: { position: 'absolute', top: Spacing.two, left: Spacing.two, right: Spacing.two },
-  search: {
-    position: 'absolute',
-    left: Spacing.two + 2,
-    right: Spacing.two + 2,
-    bottom: Spacing.two + 2,
-    minHeight: 52,
-    borderRadius: Radius.medium,
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: Spacing.two,
-    paddingHorizontal: Spacing.three,
-  },
+  mapBox: { width: '100%' },
+  floatRow: { position: 'absolute', top: Spacing.three - 4, left: Spacing.three, right: Spacing.three, flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
+  place: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two + 2, borderRadius: Radius.pill, paddingLeft: 12, paddingRight: 16, minHeight: 48, maxWidth: 240 },
+  youDot: { width: 14, height: 14, borderRadius: 7, borderWidth: 3 },
+  placeLabel: { ...Type.label, fontSize: 10, lineHeight: 13 },
+  placeText: { fontSize: 14, lineHeight: 18, fontWeight: '700' },
+  floatCircle: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  avatarRing: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  overTop: { position: 'absolute', top: 72, left: Spacing.three, right: Spacing.three },
+  sheet: { marginTop: -SHEET_OVERLAP, borderTopLeftRadius: Radius.sheet, borderTopRightRadius: Radius.sheet, flexGrow: 1 },
+  sheetInner: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.four - 4, paddingTop: Spacing.two + 2, gap: Spacing.three },
+  grabber: { alignSelf: 'center', width: 40, height: 4, borderRadius: 2 },
+  search: { minHeight: 52, borderRadius: Radius.input, borderWidth: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three },
   searchText: { flex: 1, fontSize: 15, lineHeight: 20 },
-  request: { minHeight: 58 },
-  list: { gap: Spacing.two },
-  small: { fontSize: 13, lineHeight: 18, marginTop: -Spacing.one },
+  title: { fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: -0.5 },
+  onlineRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
+  greenDot: { width: 8, height: 8, borderRadius: 4 },
+  onlineText: { fontSize: 14, lineHeight: 19, fontWeight: '600' },
+  lead: { borderRadius: Radius.large, padding: Spacing.four - 4, gap: Spacing.three },
+  leadTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 2 },
+  kicker: { ...Type.label },
+  leadName: { fontSize: 19, lineHeight: 24, fontWeight: '700' },
+  leadMeta: { fontSize: 13, lineHeight: 18 },
+  figures: { flexDirection: 'row', borderTopWidth: 1, borderBottomWidth: 1, paddingVertical: Spacing.three - 4 },
+  figure: { flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 4 },
+  figureValue: { fontSize: 20, lineHeight: 26, fontWeight: '700', fontVariant: ['tabular-nums'], letterSpacing: -0.3 },
+  figureLabel: { fontSize: 11, lineHeight: 15, fontWeight: '600' },
+  leadCall: { minHeight: 58 },
+  rows: { borderWidth: 1, borderRadius: Radius.card, overflow: 'hidden' },
+  row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three - 2, minHeight: 68 },
+  rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 4, paddingVertical: Spacing.two + 2 },
+  rowName: { fontSize: 15, lineHeight: 20, fontWeight: '700' },
+  rowMeta: { fontSize: 13, lineHeight: 18 },
+  roundCall: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
   note: { fontSize: 12, lineHeight: 16 },
 });

@@ -127,7 +127,7 @@ export default function FindRider() {
   const list = useMemo(() => riders ?? [], [riders]);
 
   const mapData = useMemo<LiveMapData>(
-    () => ({ me: coords && inside ? { ...coords, label: t('map.you') } : null, riders: riderPoints(list, t), recenter, selected: selectedId, corner: 'topleft' }),
+    () => ({ me: coords && inside ? { ...coords, label: t('map.you') } : null, riders: riderPoints(list, t), recenter, selected: selectedId, corner: 'bottomleft' }),
     [coords, inside, list, recenter, selectedId, t],
   );
 
@@ -224,10 +224,10 @@ export default function FindRider() {
 }
 
 const styles = StyleSheet.create({
-  recenter: { position: 'absolute', right: Spacing.two + 2, top: Spacing.two + 2 },
-  howTitle: { fontSize: 15, lineHeight: 20, fontWeight: '500' },
+  recenter: { position: 'absolute', right: Spacing.three, bottom: Spacing.three - 4 },
+  howTitle: { fontSize: 15, lineHeight: 20, fontWeight: '700' },
   howRow: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.two + 2 },
   howNum: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  howNumText: { fontSize: 12, fontWeight: '500' },
+  howNumText: { fontSize: 12, fontWeight: '700' },
   howText: { flex: 1, fontSize: 14, lineHeight: 20 },
 });

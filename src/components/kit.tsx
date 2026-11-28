@@ -111,15 +111,18 @@ export function AdminScreen({
   edges = ['top'],
   scroll = true,
   refreshControl,
+  bleed = false,
 }: {
   header?: ReactNode;
   children: ReactNode;
   edges?: Edge[];
   scroll?: boolean;
+  /** Edge to edge: no padding or width limit (the screen lays out its own content). */
+  bleed?: boolean;
   refreshControl?: React.ComponentProps<typeof ScrollView>['refreshControl'];
 }) {
   const theme = useTheme();
-  const body = <View style={styles.content}>{children}</View>;
+  const body = <View style={bleed ? styles.bleed : styles.content}>{children}</View>;
   // Keyboard: the screen shrinks above it (padding, on both platforms: Android apps are edge-to-edge, so
   // the window no longer resizes by itself). It closes when the list is dragged, when something that isn't
   // a control is tapped (keyboardShouldPersistTaps="handled"), or with an input's Done key.
@@ -776,6 +779,7 @@ const ltr = Platform.OS === 'web' ? {} : ({ direction: 'ltr' } as const);
 
 const styles = StyleSheet.create({
   content: { width: '100%', maxWidth: MaxContentWidth, alignSelf: 'center', padding: Spacing.three, gap: Spacing.three, flexGrow: 1 },
+  bleed: { flexGrow: 1 },
   bar: { borderBottomWidth: StyleSheet.hairlineWidth },
   barInner: {
     width: '100%',
