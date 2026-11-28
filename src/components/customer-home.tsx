@@ -325,10 +325,23 @@ function RequestHero({
     status === 'accepted' && d ? { lat: d.pickup_lat, lng: d.pickup_lng } : status === 'picked_up' && d?.dropoff_lat != null ? { lat: d.dropoff_lat, lng: d.dropoff_lng! } : null;
   const minutes = riderAt && target ? minutesAway(kmBetween(riderAt, target)) : null;
 
+  const code = d ? requestCode(d.number) : null;
+  const call = d?.rider_id && d.rider_phone && status !== 'delivered' ? () => onCall(d.rider_id!, d.rider_phone!) : undefined;
+  // The whole card opens the request; the Call button inside keeps its own press. Screen readers get the
+  // card as one button with Call as an extra action (a button inside a button can't be reached on its own).
   return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={t('hm.openRequestLabel', { code: code ?? '', status: statusText })}
+      accessibilityActions={call && d?.rider_name ? [{ name: 'call', label: t('home.callName', { name: d.rider_name }) }] : undefined}
+      onAccessibilityAction={(e) => {
+        if (e.nativeEvent.actionName === 'call') call?.();
+      }}
+      onPress={onOpen}
+      style={({ pressed }) => [pressed && { opacity: 0.92, transform: [{ scale: 0.99 }] }]}>
     <HeroCard style={Shadow.float}>
-      <HeroKicker text={t('hm.yourMoto', { status: statusText })} icon="open" onPress={onOpen} label={`${t('hm.openRequest')}: ${statusText}`} />
-      <HeroTitle>{d ? requestCode(d.number) : status === 'delivered' ? t('rq.openRate') : t('rq.openSearching')}</HeroTitle>
+      <HeroKicker text={t('hm.yourMoto', { status: statusText })} icon="open" />
+      <HeroTitle>{code ? code : status === 'delivered' ? t('rq.openRate') : t('rq.openSearching')}</HeroTitle>
       <Tracker steps={steps} current={Math.min(STEP[status], 3)} done={status === 'delivered'} />
       {d?.rider_name ? (
         <RiderCallRow
@@ -338,10 +351,11 @@ function RequestHero({
           detail={[riderCode(d.rider_number), minutes != null ? t('hm.minAway', { n: minutes }) : null].filter(Boolean).join(' · ')}
           callText={t('home.call')}
           callLabel={t('home.callName', { name: d.rider_name })}
-          onCall={d.rider_id && d.rider_phone && status !== 'delivered' ? () => onCall(d.rider_id!, d.rider_phone!) : undefined}
+          onCall={call}
         />
       ) : null}
     </HeroCard>
+    </Pressable>
   );
 }
 

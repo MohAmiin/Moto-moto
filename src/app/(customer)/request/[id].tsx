@@ -2,11 +2,11 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
 
-import { AdminButton, AdminScreen, DetailBar, EmptyNote, IconButton, Notice, Panel, SectionTitle } from '@/components/kit';
+import { AdminButton, AdminIcon, AdminScreen, DetailBar, EmptyNote, FieldLabel, IconButton, Notice, Panel, SectionTitle } from '@/components/kit';
 import { LiveMap, type LiveMapData } from '@/components/live-map';
 import { RiderAvatar } from '@/components/rider-avatar';
 import { LinkButton, Txt } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
 import { plainText, smsUrl, whatsappUrl } from '@/lib/notify';
@@ -22,6 +22,7 @@ import {
   dropoffOf,
   kmBetween,
   rateMotoRequest,
+  requestCode,
   requestErrorKey,
   shortKm,
   useMotoRequest,
@@ -35,6 +36,7 @@ import type { MotoRequestDetail, NearbyRider } from '@/lib/types';
 export default function RequestScreen() {
   // `contacts=failed`: the request was sent but a contact couldn't be saved (`receiver=failed`: older builds).
   const { id, receiver, contacts } = useLocalSearchParams<{ id: string; receiver?: string; contacts?: string }>();
+  const theme = useTheme();
   const { t } = useI18n();
   const { request, failed, reload } = useMotoRequest(id);
 
@@ -49,8 +51,20 @@ export default function RequestScreen() {
             ? t('rq.deliveredTitle')
             : t('rq.title');
 
+  const live = request && (['searching', 'accepted', 'picked_up', 'delivered'] as const).find((x) => x === request.status);
+  const statusText = live ? t(STATUS_TEXT[live]) : null;
+
   return (
-    <AdminScreen header={<DetailBar title={title} />}>
+    <AdminScreen header={<DetailBar title={(request && requestCode(request.number)) || t('rq.title')} />}>
+      {request ? (
+        <View style={styles.head}>
+          {statusText ? <FieldLabel text={statusText} color={theme.primaryText} /> : null}
+          <Txt style={styles.title} accessibilityRole="header">
+            {title}
+          </Txt>
+        </View>
+      ) : null}
+      {live ? <Steps status={live} /> : null}
       {failed ? <Notice icon="offline" title={t('cx.offlineTitle')} body={t('rq.reconnecting')} /> : null}
       {receiver === 'failed' || contacts === 'failed' ? <Notice icon="attention" title={t('rq.contactsFailed')} /> : null}
       {request === undefined ? (
@@ -75,6 +89,14 @@ export default function RequestScreen() {
     </AdminScreen>
   );
 }
+
+/** The small status line above the title. */
+const STATUS_TEXT: Record<'searching' | 'accepted' | 'picked_up' | 'delivered', TKey> = {
+  searching: 'hm.sSearching',
+  accepted: 'hm.sComing',
+  picked_up: 'rq.sPicked',
+  delivered: 'rq.sDelivered',
+};
 
 function useCancel(request: MotoRequestDetail) {
   const [busy, setBusy] = useState(false);
@@ -206,6 +228,7 @@ function Expired({ request }: { request: MotoRequestDetail }) {
 
 /** Accepted, picked up or delivered: the rider, their position, the steps; rating after delivery. */
 function Job({ request, reload }: { request: MotoRequestDetail; reload: () => void }) {
+  const theme = useTheme();
   const { t, locale } = useI18n();
   const { cancel, busy, confirming, setConfirming, error } = useCancel(request);
   const riderAt = request.rider_lat != null && request.rider_lng != null ? { lat: request.rider_lat, lng: request.rider_lng } : null;
@@ -240,9 +263,9 @@ function Job({ request, reload }: { request: MotoRequestDetail; reload: () => vo
         </Panel>
       ) : null}
 
-      <Panel>
+      <Panel style={styles.riderCard}>
         <View style={styles.riderHead}>
-          <RiderAvatar name={request.rider_name ?? '?'} photoPath={request.rider_photo_path} size={56} round />
+          <RiderAvatar name={request.rider_name ?? '?'} photoPath={request.rider_photo_path} size={56} highlight />
           <View style={{ flex: 1, gap: 2 }}>
             <Txt style={styles.riderName} numberOfLines={1}>
               {request.rider_name}
@@ -255,15 +278,16 @@ function Job({ request, reload }: { request: MotoRequestDetail; reload: () => vo
               {minutes != null ? ` · ${t('cx.eta', { n: minutes })}` : ''}
             </Txt>
           </View>
+          {request.rider_phone && request.status !== 'delivered' ? (
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={t('home.callName', { name: request.rider_name ?? '' })}
+              onPress={() => callRider(request.rider_id!, request.rider_phone!)}
+              style={({ pressed }) => [styles.callRound, { backgroundColor: theme.primary, opacity: pressed ? 0.85 : 1 }]}>
+              <AdminIcon name="phone" size={22} color={theme.onPrimary} />
+            </Pressable>
+          ) : null}
         </View>
-        {request.rider_phone && request.status !== 'delivered' ? (
-          <AdminButton
-            title={t('home.callName', { name: (request.rider_name ?? '').split(' ')[0] })}
-            kind="accent"
-            icon="phone"
-            onPress={() => callRider(request.rider_id!, request.rider_phone!)}
-          />
-        ) : null}
         {riderAt == null && request.status !== 'delivered' ? (
           <Txt variant="muted" style={styles.small}>
             {t('rq.noRiderPosition')}
@@ -272,7 +296,6 @@ function Job({ request, reload }: { request: MotoRequestDetail; reload: () => vo
       </Panel>
 
       <Panel>
-        <Steps status={request.status} />
         <Txt variant="muted" style={styles.small}>
           {[
             request.accepted_at && `${t('rq.sAccepted')} ${time(request.accepted_at)}`,
@@ -313,17 +336,20 @@ function Job({ request, reload }: { request: MotoRequestDetail; reload: () => vo
   );
 }
 
-function Steps({ status }: { status: MotoRequestDetail['status'] }) {
+/** Sent → Accepted → Picked up → Delivered, as four bars: orange up to the current step. */
+function Steps({ status }: { status: 'searching' | 'accepted' | 'picked_up' | 'delivered' }) {
   const theme = useTheme();
   const { t } = useI18n();
-  const reached = status === 'delivered' ? 3 : status === 'picked_up' ? 2 : 1;
-  const labels: TKey[] = ['rq.sAccepted', 'rq.sPicked', 'rq.sDelivered'];
+  const reached = { searching: 1, accepted: 2, picked_up: 3, delivered: 4 }[status];
+  const labels: TKey[] = ['hm.stepSent', 'rq.sAccepted', 'rq.sPicked', 'rq.sDelivered'];
   return (
     <View style={styles.steps} accessible accessibilityLabel={labels.slice(0, reached).map((k) => t(k)).join(', ')}>
       {labels.map((k, i) => (
         <View key={k} style={styles.step}>
-          <View style={[styles.stepBar, { backgroundColor: i < reached ? theme.success : theme.hairline }]} />
-          <Txt style={[styles.stepText, { color: i < reached ? theme.text : theme.textSecondary }]}>{t(k)}</Txt>
+          <View style={[styles.stepBar, { backgroundColor: i < reached ? theme.primary : theme.sand }]} />
+          <Txt style={[styles.stepText, { color: i < reached ? theme.text : theme.textSecondary }, i === reached - 1 && { fontWeight: '700' }]} numberOfLines={1}>
+            {t(k)}
+          </Txt>
         </View>
       ))}
     </View>
@@ -338,21 +364,27 @@ function Stops({ request }: { request: MotoRequestDetail }) {
   return (
     <Panel>
       <View style={styles.stopRow}>
-        <View style={[styles.dot, { backgroundColor: theme.primary }]} />
-        <Txt style={styles.stopText} numberOfLines={1}>
-          {request.pickup_label || t('rq.pickup')}
-        </Txt>
+        <View style={styles.rail}>
+          <View style={[styles.dot, { backgroundColor: theme.primary }]} />
+          <View style={[styles.railLine, { backgroundColor: theme.sand2 }]} />
+        </View>
+        <View style={styles.stopBody}>
+          <FieldLabel text={t('rq.pickup')} />
+          <Txt style={styles.stopText} numberOfLines={2}>
+            {request.pickup_label || t('rq.pickup')}
+          </Txt>
+        </View>
       </View>
       <View style={styles.stopRow}>
-        <View style={[styles.dot, { backgroundColor: theme.accent }]} />
-        <Txt style={[styles.stopText, !dropoff && { color: theme.textSecondary }]} numberOfLines={2}>
-          {dropoff ? request.dropoff_label || t('rq.dropoff') : t('rq.noDropoffCustomer')}
-        </Txt>
-        {trip ? (
-          <Txt variant="muted" style={styles.small}>
-            {trip}
+        <View style={styles.rail}>
+          <View style={[styles.square, { backgroundColor: theme.text }]} />
+        </View>
+        <View style={styles.stopBody}>
+          <FieldLabel text={trip ? `${t('rq.dropoff')} · ${trip}` : t('rq.dropoff')} />
+          <Txt style={[styles.stopText, !dropoff && { color: theme.textSecondary, fontWeight: '400' }]} numberOfLines={2}>
+            {dropoff ? request.dropoff_label || t('rq.dropoff') : t('rq.noDropoffCustomer')}
           </Txt>
-        ) : null}
+        </View>
       </View>
       {request.note ? (
         <Txt variant="muted" style={styles.small}>
@@ -537,7 +569,7 @@ function RateDelivery({ request }: { request: MotoRequestDetail }) {
             accessibilityLabel={t('rate.stars', { n })}
             hitSlop={6}
             style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}>
-            <Txt style={[styles.star, { color: theme.accent }]}>★</Txt>
+            <Txt style={[styles.star, { color: theme.primary }]}>★</Txt>
           </Pressable>
         ))}
       </View>
@@ -547,27 +579,35 @@ function RateDelivery({ request }: { request: MotoRequestDetail }) {
 }
 
 const styles = StyleSheet.create({
+  head: { gap: 4, marginTop: Spacing.one },
+  title: { fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: -0.5 },
   rings: { height: 160, alignItems: 'center', justifyContent: 'center' },
   ring: { position: 'absolute', borderRadius: 999, borderWidth: 2 },
   core: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
-  big: { fontSize: 18, lineHeight: 24, fontWeight: '500', textAlign: 'center' },
+  big: { fontSize: 18, lineHeight: 24, fontWeight: '700', textAlign: 'center' },
   small: { fontSize: 13, lineHeight: 18 },
-  wave: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  waveNum: { width: 22, height: 22, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
-  waveNumText: { fontSize: 12, fontWeight: '500' },
+  wave: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, minHeight: 28 },
+  waveNum: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
+  waveNumText: { fontSize: 12, fontWeight: '700' },
   waveText: { flex: 1, fontSize: 14, lineHeight: 19 },
   riderRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 4, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
-  name: { fontSize: 15, lineHeight: 20, fontWeight: '500' },
+  name: { fontSize: 15, lineHeight: 20, fontWeight: '700' },
+  riderCard: { padding: Spacing.four - 4, borderRadius: Radius.large },
   riderHead: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 4 },
-  riderName: { fontSize: 18, lineHeight: 24, fontWeight: '500' },
-  steps: { flexDirection: 'row', gap: Spacing.one },
-  step: { flex: 1, gap: 4 },
-  stepBar: { height: 4, borderRadius: 2 },
-  stepText: { fontSize: 12, lineHeight: 16 },
-  stopRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  dot: { width: 10, height: 10, borderRadius: 5 },
-  stopText: { flex: 1, fontSize: 14, lineHeight: 19 },
+  riderName: { fontSize: 19, lineHeight: 24, fontWeight: '700' },
+  callRound: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
+  steps: { flexDirection: 'row', gap: 6 },
+  step: { flex: 1, gap: 6 },
+  stepBar: { height: 6, borderRadius: 3 },
+  stepText: { fontSize: 12, lineHeight: 16, fontWeight: '600' },
+  stopRow: { flexDirection: 'row', alignItems: 'stretch', gap: Spacing.three - 4 },
+  rail: { width: 14, alignItems: 'center', paddingTop: 4 },
+  railLine: { width: 2, flex: 1, marginTop: 4, borderRadius: 1 },
+  dot: { width: 14, height: 14, borderRadius: 7 },
+  square: { width: 12, height: 12, borderRadius: 2, marginTop: 1 },
+  stopBody: { flex: 1, gap: 2, paddingBottom: Spacing.two },
+  stopText: { fontSize: 15, lineHeight: 21, fontWeight: '600' },
   stars: { flexDirection: 'row', justifyContent: 'center', gap: Spacing.three },
   answerRow: { flexDirection: 'row', gap: Spacing.two },
-  star: { fontSize: 34, lineHeight: 42, minWidth: 40, textAlign: 'center' },
+  star: { fontSize: 40, lineHeight: 48, minWidth: 48, textAlign: 'center' },
 });

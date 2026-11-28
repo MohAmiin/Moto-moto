@@ -923,6 +923,7 @@ const so = {
   "hm.seeAll": "Dhammaan ({n})",
   "hm.showLess": "Wax yar",
   "hm.openRequest": "Fur codsiga",
+  "hm.openRequestLabel": "Fur codsiga {code}, {status}",
   "rx.yourStatus": "Xaaladdaada",
   "ah.disabled": "La xiray",
   "ah.enabled": "La furay",
@@ -2032,6 +2033,7 @@ const en: Dictionary = {
   "hm.seeAll": "See all ({n})",
   "hm.showLess": "Show less",
   "hm.openRequest": "Open request",
+  "hm.openRequestLabel": "Open request {code}, {status}",
   "rx.yourStatus": "Your status",
   "ah.disabled": "Disabled",
   "ah.enabled": "Enabled",
@@ -2732,6 +2734,7 @@ const ar: Partial<Dictionary> = {
   "adm.free": "متاح",
   "adm.resetHintShort": "اتصل بالرقم أولاً، ثم اطلب الرمز الظاهر على شاشته.",
   "adm.view": "عرض",
+  "hm.openRequestLabel": "افتح الطلب {code}، {status}",
 };
 
 const DICTIONARIES: Record<Language, Partial<Dictionary>> = { so, en, ar };
