@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AdminButton, Panel } from '@/components/kit';
-import { LinkButton, Txt } from '@/components/ui';
+import { Txt } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
@@ -47,7 +47,11 @@ export function DeleteAccount() {
   if (!confirming)
     return (
       <View style={{ alignItems: 'center' }}>
-        <LinkButton title={t('acct.delete')} color="danger" onPress={() => setConfirming(true)} />
+        <Pressable accessibilityRole="button" onPress={() => setConfirming(true)} style={styles.link}>
+          <Txt variant="muted" style={styles.linkText}>
+            {t('acct.delete')}
+          </Txt>
+        </Pressable>
       </View>
     );
 
@@ -65,3 +69,9 @@ export function DeleteAccount() {
     </Panel>
   );
 }
+
+const styles = StyleSheet.create({
+  // Low-key but findable: small muted text, centred, with a full 44-point tap area.
+  link: { alignSelf: 'center', minHeight: 44, minWidth: 44, paddingHorizontal: Spacing.three, justifyContent: 'center' },
+  linkText: { fontSize: 13, lineHeight: 18, fontWeight: '500', textAlign: 'center' },
+});

@@ -5,10 +5,9 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { AdminButton, AdminScreen, InfoLine, Panel, SectionTitle, TopBar } from '@/components/kit';
 import { ContactJareeye } from '@/components/contact-jareeye';
-import { DeleteAccount } from '@/components/delete-account';
+import { AccountFooter } from '@/components/account-footer';
 import { NewsSwitch } from '@/components/news-switch';
 import { Preferences } from '@/components/preferences';
-import { StartupTimes } from '@/components/startup-times';
 import { RiderAvatar } from '@/components/rider-avatar';
 import { RiderMembershipCard } from '@/components/rider-membership-card';
 import { Txt } from '@/components/ui';
@@ -23,7 +22,7 @@ import { useUnread } from '@/lib/unread';
 
 export default function RiderAccount() {
   const { t } = useI18n();
-  const { profile, application, refresh, signOut } = useAuth();
+  const { profile, application, refresh } = useAuth();
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
   const { membership } = useMyMembership();
@@ -83,10 +82,7 @@ export default function RiderAccount() {
       <ContactJareeye onMessages={() => router.push('/rider/messages')} unread={unread.messages} />
       <NewsSwitch />
       <Preferences />
-      <StartupTimes />
-
-      <AdminButton title={t('common.signOut')} kind="danger" icon="signOut" onPress={signOut} style={{ marginTop: Spacing.two }} />
-      <DeleteAccount />
+      <AccountFooter />
     </AdminScreen>
   );
 }

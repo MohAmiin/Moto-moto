@@ -5,11 +5,10 @@ import { StyleSheet, View } from 'react-native';
 import { MenuRow } from '@/components/design';
 import { AdminScreen, FilterChips, Panel, SectionTitle } from '@/components/kit';
 import { ContactJareeye } from '@/components/contact-jareeye';
-import { DeleteAccount } from '@/components/delete-account';
+import { AccountFooter } from '@/components/account-footer';
 import { NewsSwitch } from '@/components/news-switch';
 import { Preferences } from '@/components/preferences';
-import { StartupTimes } from '@/components/startup-times';
-import { LinkButton, Monogram, Txt } from '@/components/ui';
+import { Monogram, Txt } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { AREA_OPTIONS, formatPhone, toDistrict } from '@/lib/format';
@@ -18,7 +17,7 @@ import { errorKey, supabase } from '@/lib/supabase';
 
 export default function Account() {
   const { t } = useI18n();
-  const { profile, refresh, signOut } = useAuth();
+  const { profile, refresh } = useAuth();
   const [message, setMessage] = useState<string>();
 
   if (!profile) return null;
@@ -62,12 +61,7 @@ export default function Account() {
       <ContactJareeye />
       <NewsSwitch />
       <Preferences />
-      <StartupTimes />
-
-      <View style={styles.bottom}>
-        <LinkButton title={t('common.signOut')} onPress={signOut} />
-        <DeleteAccount />
-      </View>
+      <AccountFooter />
     </AdminScreen>
   );
 }
@@ -77,5 +71,4 @@ const styles = StyleSheet.create({
   head: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 2 },
   name: { fontSize: 19, lineHeight: 24, fontWeight: '700' },
   small: { fontSize: 13, lineHeight: 18 },
-  bottom: { alignItems: 'center', gap: Spacing.one, marginTop: Spacing.two },
 });
