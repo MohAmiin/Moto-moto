@@ -117,6 +117,5 @@ From app.json and the libraries' own manifests (check the final list in Play Con
 | `ACCESS_FINE_LOCATION`, `ACCESS_COARSE_LOCATION` | Show customers the nearest riders; share a rider's position while they're online or on a job. Only while the app is open (no background location). |
 | `CALL_PHONE` | Call a rider, customer or receiver straight from the app. |
 | `POST_NOTIFICATIONS`, `VIBRATE`, `RECEIVE_BOOT_COMPLETED`, Firebase messaging (`WAKE_LOCK`, `c2dm.permission.RECEIVE`) | Push notifications: new requests for riders, request updates for customers, office messages. |
-| `CAMERA` | Added by the photo picker library. The app only picks photos from the library and never opens the camera. Can be removed (see "Decisions" in the release PR). |
 
-Blocked in app.json (`android.blockedPermissions`), because the app doesn't use them: `RECORD_AUDIO`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `SYSTEM_ALERT_WINDOW`. Photos are chosen with Android's photo picker, which needs no storage permission.
+Blocked in app.json (`android.blockedPermissions`), because the app doesn't use them: `CAMERA`, `RECORD_AUDIO`, `READ_EXTERNAL_STORAGE`, `WRITE_EXTERNAL_STORAGE`, `SYSTEM_ALERT_WINDOW`. Photos are chosen from the gallery with Android's photo picker, which needs no camera or storage permission (expo-image-picker also has `cameraPermission: false`, so iOS doesn't ask for the camera either).

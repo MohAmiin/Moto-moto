@@ -27,7 +27,8 @@
         "android.permission.RECORD_AUDIO",
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
-        "android.permission.SYSTEM_ALERT_WINDOW"
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.CAMERA"
       ]
     },
     "web": {
@@ -51,7 +52,9 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Jareeye wuxuu u baahan yahay sawirradaada si aad u soo geliso sawirka kaarka aqoonsiga."
+          "photosPermission": "Jareeye wuxuu u baahan yahay sawirradaada si aad u soo geliso sawirka kaarka aqoonsiga.",
+          "cameraPermission": false,
+          "microphonePermission": false
         }
       ],
       [
