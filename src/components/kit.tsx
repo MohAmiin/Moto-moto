@@ -507,7 +507,7 @@ export function Segmented<T extends string>({
             accessibilityRole="tab"
             accessibilityState={{ selected }}
             onPress={() => onChange(o.id)}
-            style={[styles.seg, selected && [{ backgroundColor: dark ? theme.surface : '#FFFFFF' }, Shadow.segment]]}>
+            style={[styles.seg, selected && [{ backgroundColor: dark ? theme.border : theme.surface }, Shadow.segment]]}>
             <Txt
               numberOfLines={1}
               style={[styles.segText, { color: selected ? theme.text : theme.textSecondary }, selected && { fontWeight: '700' }]}>

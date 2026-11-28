@@ -15,6 +15,7 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
+import { loadAppearance } from '@/lib/appearance';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { LanguageProvider, useI18n } from '@/lib/i18n';
 import { usePushNotifications } from '@/lib/push';
@@ -23,6 +24,7 @@ import { useWelcomeSeen } from '@/lib/welcome';
 import { AccountDisabled } from '@/components/account-disabled';
 
 SplashScreen.preventAutoHideAsync();
+loadAppearance();
 
 export default function RootLayout() {
   const scheme = useColorScheme();

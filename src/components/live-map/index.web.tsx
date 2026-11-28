@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { Radius } from '@/constants/theme';
 import { useI18n } from '@/lib/i18n';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { setMapLayer, useMapLayer } from '@/lib/map-layer';
 
 import { MAP_HTML, type LiveMapData } from './map-html';
@@ -30,9 +31,11 @@ export function LiveMap({
   const [ready, setReady] = useState(false);
   const { t } = useI18n();
   const layer = useMapLayer();
+  // Dark mode gets Mapbox's dark street style.
+  const dark = useColorScheme() === 'dark';
   const full = useMemo<LiveMapData>(
-    () => ({ ...data, layer, layerLabels: { streets: t('map.layerStreets'), satellite: t('map.layerSatellite') } }),
-    [data, layer, t],
+    () => ({ ...data, layer, dark, layerLabels: { streets: t('map.layerStreets'), satellite: t('map.layerSatellite') } }),
+    [data, layer, dark, t],
   );
 
   useEffect(() => {

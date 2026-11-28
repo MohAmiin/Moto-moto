@@ -1,7 +1,7 @@
 // Jareeye design tokens: "ink & orange". The one place for colours.
 // ink #121110 for text, dark surfaces and dark buttons; orange #F2661C for the ONE main action on a screen
 // (text on orange is always ink, never white); warm paper and sand for light pages. No blue anywhere.
-// Rider screens use the dark palette, everything else the light one (see components/scheme.tsx).
+// Light or dark follows the user's choice in Account (lib/appearance.ts; default: the phone's setting).
 // Token names are shared by every screen: `primary` is the orange, `ink` the near-black.
 export const Ink = '#121110';
 export const Orange = '#F2661C';
@@ -48,13 +48,13 @@ export const Colors = {
     onInk: '#FFFFFF',
   },
   dark: {
-    text: '#F7F5F1',
+    text: '#F4F1EC',
     textSecondary: '#A39C92',
     background: '#121110',
     backgroundElement: '#2A2724',
     backgroundSelected: '#3A2312',
     border: '#34302C',
-    brand: '#F7F5F1',
+    brand: '#F4F1EC',
     onBrand: '#121110',
     gold: '#F2661C',
     onGold: '#121110',
@@ -65,7 +65,7 @@ export const Colors = {
     warningSoft: '#3A2312',
     danger: '#EE7A68',
     dangerSoft: '#3B201C',
-    info: '#F7F5F1',
+    info: '#F4F1EC',
     infoSoft: '#2A2724',
     canvas: '#121110',
     surface: '#1C1A18',
@@ -82,7 +82,7 @@ export const Colors = {
     accentText: '#FF9A5C',
     accentSoft: '#3A2312',
     // On dark the "black" buttons turn off-white so they still stand out.
-    ink: '#F7F5F1',
+    ink: '#F4F1EC',
     onInk: '#121110',
   },
 } as const;

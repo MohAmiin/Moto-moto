@@ -66,7 +66,7 @@ export type RiderHomeProps = {
 const PRESENCE: Record<RiderState, Presence> = { offline: 'offline', available: 'online', busy: 'busy', job: 'job' };
 
 /**
- * Rider Home (dark): who you are and the Online / Busy / Offline control, the status card with the one
+ * Rider Home: who you are and the Online / Busy / Offline control, the status card with the one
  * orange action, the week of calls, three small figures, then a short menu.
  */
 export function RiderHomeView(p: RiderHomeProps) {
@@ -183,10 +183,10 @@ export function RiderHomeView(p: RiderHomeProps) {
             {days.map((letter, i) => {
               const today = i === 6;
               const called = p.week?.[i] ?? false;
-              const bg = today ? theme.primary : called ? theme.text : theme.surfaceMuted;
+              const bg = today ? theme.primary : called ? theme.text : theme.sand;
               return (
                 <View key={i} style={styles.dayCol}>
-                  <View style={[styles.day, { backgroundColor: p.week === undefined ? theme.surface : bg }]} />
+                  <View style={[styles.day, { backgroundColor: p.week === undefined ? theme.sand : bg }]} />
                   <Txt style={[styles.dayLetter, { color: today ? theme.text : theme.textSecondary }, today && { fontWeight: '700' }]}>{letter}</Txt>
                 </View>
               );

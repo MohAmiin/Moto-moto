@@ -52,6 +52,8 @@ export type LiveMapData = {
   layer?: MapLayer;
   /** Labels of the Map / Satellite switch, in the app's language (LiveMap fills them in). */
   layerLabels?: { streets: string; satellite: string };
+  /** Dark mode: Mapbox's dark street style instead of the light one (LiveMap fills it in). */
+  dark?: boolean;
 };
 
 export type MapLayer = 'streets' | 'satellite';
@@ -105,12 +107,13 @@ export const MAP_HTML = `<!doctype html>
   var OSM_CREDIT = '<a href="https://www.openstreetmap.org/copyright" target="_blank">&copy; OpenStreetMap</a>';
   var MB_CREDIT = '<a href="https://www.mapbox.com/about/maps/" target="_blank">&copy; Mapbox</a> ' + OSM_CREDIT +
     ' <a href="https://apps.mapbox.com/feedback/" target="_blank"><b>Improve this map</b></a>';
-  var STYLES = { streets: 'streets-v12', satellite: 'satellite-streets-v12' };
+  // 'dark' is the street map in dark mode; the switch still says Map / Satellite.
+  var STYLES = { streets: 'streets-v12', dark: 'dark-v11', satellite: 'satellite-streets-v12' };
   // Fewer tile requests: wait until a move or pinch ends, and keep a small border of tiles around the view.
   var tileOptions = { maxZoom: 19, updateWhenIdle: true, updateWhenZooming: false, keepBuffer: 2 };
-  var tiles = {}, current = null, layerName = TOKEN ? 'streets' : 'osm', mbLoads = 0, mbErrors = 0;
+  var tiles = {}, current = null, currentKey = null, darkMap = false, layerName = TOKEN ? 'streets' : 'osm', mbLoads = 0, mbErrors = 0;
   // The credit is set as the control's text (not per layer), so moving the control never repeats it.
-  var CREDITS = { osm: OSM_CREDIT + ' contributors', streets: MB_CREDIT, satellite: MB_CREDIT + ' <a href="https://www.maxar.com/" target="_blank">&copy; Maxar</a>' };
+  var CREDITS = { osm: OSM_CREDIT + ' contributors', streets: MB_CREDIT, dark: MB_CREDIT, satellite: MB_CREDIT + ' <a href="https://www.maxar.com/" target="_blank">&copy; Maxar</a>' };
   function makeLayer(name) {
     if (name === 'osm') return L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', tileOptions);
     var layer = L.tileLayer('https://api.mapbox.com/styles/v1/mapbox/' + STYLES[name] + '/tiles/512/{z}/{x}/{y}@2x?access_token=' + TOKEN,
@@ -122,14 +125,17 @@ export const MAP_HTML = `<!doctype html>
     layer.on('load', function () { if (mbErrors > 0 && mbLoads === 0) useLayer('osm'); });
     return layer;
   }
+  function tileKey(name) { return name === 'streets' && darkMap ? 'dark' : name; }
   function useLayer(name) {
     if (name !== 'osm' && (!TOKEN || layerName === 'osm' && current)) name = 'osm';
-    if (current && name === layerName) return;
+    var key = tileKey(name);
+    if (current && key === currentKey) return;
     if (current) map.removeLayer(current);
     layerName = name;
-    tiles[name] = tiles[name] || makeLayer(name);
-    current = tiles[name].addTo(map);
-    credit.setPrefix(CREDITS[name]);
+    currentKey = key;
+    tiles[key] = tiles[key] || makeLayer(key);
+    current = tiles[key].addTo(map);
+    credit.setPrefix(CREDITS[key]);
     logo.getContainer().style.display = name === 'osm' ? 'none' : '';
     switcher.getContainer().style.display = name === 'osm' ? 'none' : '';
     paintSwitch();
@@ -230,6 +236,11 @@ export const MAP_HTML = `<!doctype html>
     var bottoms = document.querySelectorAll('.leaflet-bottom');
     for (var bi = 0; bi < bottoms.length; bi++) bottoms[bi].style.bottom = (d.padBottom || 0) + 'px';
     if (d.layerLabels) { labels = d.layerLabels; paintSwitch(); }
+    if (typeof d.dark === 'boolean' && d.dark !== darkMap) {
+      darkMap = d.dark;
+      document.body.style.background = darkMap ? '#2A2724' : '#ECE7DF';
+      if (started) useLayer(layerName);
+    }
     if (d.layer) { if (started) useLayer(d.layer); else if (layerName !== 'osm') layerName = d.layer; }
     if (d.line) {
       var ll = [[d.line.from.lat, d.line.from.lng], [d.line.to.lat, d.line.to.lng]];

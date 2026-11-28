@@ -51,7 +51,7 @@ export function RiderApplicationScreen() {
   );
   const top = (title: string) => (
     <View style={styles.top}>
-      <BrandLogo variant="mark" on="light" style={styles.mark} />
+      <BrandLogo variant="mark" style={styles.mark} />
       <Txt style={styles.title} accessibilityRole="header">
         {title}
       </Txt>

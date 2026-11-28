@@ -26,7 +26,7 @@ export default function ChooseRole() {
   return (
     <AdminScreen edges={['top', 'bottom']}>
       <View style={styles.top}>
-        <BrandLogo variant="full" on="light" style={styles.logo} label="Jareeye Moto Delivery" />
+        <BrandLogo variant="full" style={styles.logo} label="Jareeye Moto Delivery" />
       </View>
       <Segmented options={LANGUAGES.map((l) => ({ id: l.id, label: l.label }))} value={language} onChange={setLanguage} />
       <View style={{ gap: 4 }}>

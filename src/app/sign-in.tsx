@@ -9,6 +9,7 @@ import { PinBoxes } from '@/components/pin-boxes';
 import { LinkButton, Txt } from '@/components/ui';
 import { useKeyboardOpen } from '@/hooks/use-keyboard';
 import { Colors, MaxContentWidth, Radius, Spacing } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { formatPhone, isValidLocalPhone, isValidNewLocalPhone, normalizeLocalPhone, toE164 } from '@/lib/format';
 import { LANGUAGES, useI18n, type TKey } from '@/lib/i18n';
@@ -46,6 +47,8 @@ export default function SignIn() {
   // While typing, the logo card steps aside so the phone, PIN and button stay above the keyboard.
   const keyboardOpen = useKeyboardOpen();
   const insets = useSafeAreaInsets();
+  // The ink top stays dark in both looks; the sheet is paper in light mode and a raised card in dark mode.
+  const sheetColor = useColorScheme() === 'dark' ? theme.surface : theme.canvas;
   // One button for the language: each tap moves on to the next one.
   const nextLanguage = LANGUAGES[(LANGUAGES.findIndex((l) => l.id === language) + 1) % LANGUAGES.length];
   const currentLabel = LANGUAGES.find((l) => l.id === language)?.label ?? language;
@@ -154,7 +157,7 @@ export default function SignIn() {
             ) : null}
           </View>
 
-          <View style={[styles.sheet, { backgroundColor: theme.canvas, paddingBottom: insets.bottom + Spacing.four }]}>
+          <View style={[styles.sheet, { backgroundColor: sheetColor, paddingBottom: insets.bottom + Spacing.four }]}>
             <View style={styles.sheetInner}>
 
       {mode === 'resetSent' && reset ? (

@@ -1,4 +1,3 @@
-import { StatusBar } from 'expo-status-bar';
 import { Tabs } from 'expo-router/tabs';
 
 import { AdminIcon } from '@/components/kit';
@@ -6,7 +5,6 @@ import { RiderApplicationScreen } from '@/components/rider-application-screen';
 import { IncomingRequest } from '@/components/rider/incoming-request';
 import { JobPrompt } from '@/components/rider/job-prompt';
 import { Fonts } from '@/constants/theme';
-import { SchemeProvider } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
@@ -21,19 +19,8 @@ import { RiderRequestsProvider } from '@/lib/rider-requests-context';
 export default function RiderLayout() {
   const { profile, application } = useAuth();
   if (!profile) return null;
-  // The application (form, pending, rejected) is light like onboarding; the rider's working screens are dark.
-  if (application?.status !== 'approved')
-    return (
-      <SchemeProvider scheme="light">
-        <RiderApplicationScreen />
-      </SchemeProvider>
-    );
-  return (
-    <SchemeProvider scheme="dark">
-      <StatusBar style="light" />
-      <RiderTabs riderId={profile.id} />
-    </SchemeProvider>
-  );
+  if (application?.status !== 'approved') return <RiderApplicationScreen />;
+  return <RiderTabs riderId={profile.id} />;
 }
 
 function RiderTabs({ riderId }: { riderId: string }) {
@@ -48,7 +35,7 @@ function RiderTabs({ riderId }: { riderId: string }) {
           headerShown: false,
           tabBarActiveTintColor: theme.primary,
           tabBarInactiveTintColor: theme.textSecondary,
-          tabBarStyle: { backgroundColor: theme.canvas, borderTopColor: theme.hairline, borderTopWidth: 1 },
+          tabBarStyle: { backgroundColor: theme.surface, borderTopColor: theme.hairline, borderTopWidth: 1 },
           tabBarLabelStyle: { fontSize: 11, fontFamily: Fonts.bold },
         }}>
         {/* Tab colours come from our theme (plain strings), so the casts below are safe. */}

@@ -217,7 +217,7 @@ function LeadRider({
     { value: rating ? `★ ${rating}` : t('rating.new'), label: t('hm.statRating') },
   ];
   return (
-    <View style={[styles.lead, { backgroundColor: DARK.canvas }]}>
+    <View style={[styles.lead, { backgroundColor: DARK.canvas, borderColor: DARK.border }]}>
       <Pressable accessibilityRole="button" onPress={onPress} style={styles.leadTop}>
         <RiderAvatar name={r.full_name} photoPath={r.photo_path} size={56} highlight />
         <View style={{ flex: 1, gap: 2 }}>
@@ -364,7 +364,7 @@ const styles = StyleSheet.create({
   onlineRow: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   greenDot: { width: 8, height: 8, borderRadius: 4 },
   onlineText: { fontSize: 14, lineHeight: 19, fontWeight: '600' },
-  lead: { borderRadius: Radius.large, padding: Spacing.four - 4, gap: Spacing.three },
+  lead: { borderRadius: Radius.large, borderWidth: 1, padding: Spacing.four - 4, gap: Spacing.three },
   leadTop: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 2 },
   kicker: { ...Type.label },
   leadName: { fontSize: 19, lineHeight: 24, fontWeight: '700' },
