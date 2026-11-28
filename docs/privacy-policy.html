@@ -20,8 +20,7 @@
 <body>
 <main>
 <h1>Jareeye Privacy Policy</h1>
-<!-- DRAFT (Request a moto, phone test 2): the changes marked DRAFT below are not published yet. They go live with the merge to main; update the effective date then. -->
-<p class="date">Effective 15 November 2026</p>
+<p class="date">Effective [DATE OF MERGE]</p>
 
 <p class="note">Jareeye is a moto (motorbike) delivery app for Hargeisa. It shows customers the approved moto drivers who are online near them, so they can call a driver and hand over a package. This policy explains what information the app uses, why, and the choices you have.</p>
 
@@ -39,7 +38,6 @@
 </ul>
 <p><strong>Customers</strong></p>
 <ul>
-  <!-- DRAFT: replaces "Your position is used while the app is open and is not stored on our servers." -->
   <li><strong>Location</strong>, if you allow it, to show the riders nearest to you while the app is open. Your position is only stored when you send a request: the pickup point (your position, unless you move it on the map) is saved with that request.</li>
 </ul>
 <p><strong>Moto drivers</strong></p>
@@ -48,18 +46,14 @@
   <li><strong>ID number and photo of an ID card</strong>, if you provide them. Only you and Jareeye staff can see these; they are used to check who you are before approval.</li>
   <li><strong>Location while you are Online</strong>, shared about every 30 seconds so customers nearby can see you on the map. Your position is cleared when you go Offline, and the app does not track you in the background.</li>
 </ul>
-<!-- DRAFT: new section -->
 <p><strong>Requests and deliveries</strong></p>
 <ul>
   <li>When you request a moto we store the pickup point, and the drop-off and note if you add them.</li>
   <li>While a rider is on a job (from Accept until Delivered or Cancelled), the app sends the rider's location about every 15 seconds while it is open. Only that rider and Jareeye staff can see it. It is deleted after 30 days. If a customer reports that a delivery did not arrive, or staff keep it as evidence, it is kept until the matter is resolved and then for 30 days.</li>
-  <li>We keep a permanent record of each step of a request (who did it, when, and where the rider was) to settle disputes. Customers and riders cannot see these records.</li>
+  <li>We keep a record of each step of a request (who did it, when, and where the rider was) for 2 years, to settle disputes. Customers and riders cannot see these records.</li>
   <li>After a delivery we ask the customer whether it arrived, and we count taps on Call between the customer and the rider of a request.</li>
-  <!-- DRAFT (redesign): new -->
   <li>If you add a pickup contact (for example a shop) or the receiver's name and phone number to a request, we store them with that request. Only the rider on that job (and only while the job is open) and Jareeye staff can see them. We count the rider's taps on "Call pickup contact" and "Call receiver" like other call taps. They are deleted with your other details if you delete your account, unless the request is under review or kept as evidence.</li>
-  <!-- DRAFT (account controls): new -->
   <li>Jareeye staff may disable or delete an account that breaks our rules or puts others at risk. A disabled account can still sign in to contact us. If a rider is stopped during a job, the job is cancelled, the customer is told, and the job's records are kept for review.</li>
-  <!-- DRAFT (messages and notifications): new -->
   <li>Riders can write to the Jareeye office in the app. These messages are seen by the rider and by Jareeye staff (all staff share one inbox), and are deleted with the rider's account.</li>
   <li>Jareeye may send you notifications in the app (with a push). "Important" ones always arrive; "News &amp; offers" can be switched off in Account. We record which notifications you received and when you opened the list.</li>
   <li>"Notify receiver" opens your own WhatsApp or SMS app with a message you can edit and send yourself. Jareeye does not send it and does not see whether you sent it.</li>
@@ -68,7 +62,6 @@
 <h2>How we use it</h2>
 <ul>
   <li>To run the service: sign you in, show online drivers on the map, and let customers call them.</li>
-  <!-- DRAFT: replaces the sentence about calling every driver (the phone check is now optional) -->
   <li>To keep it safe: check riders before approval (staff review each rider's details; when the phone check is switched on, we call the rider's number and record that it was confirmed, by whom and when), keep a record of which staff member approved each rider and when, block PIN guessing, and let customers rate riders.</li>
   <li>To handle PIN resets: we call the account's number and ask for the one-time code the app showed to the person who asked for the reset.</li>
   <li>To understand how much the app is used (for example how often customers tap Call on each driver).</li>
@@ -86,24 +79,19 @@
 <ul>
   <li><strong>Supabase</strong> stores the app's data and photos and handles sign-in (servers in the European Union).</li>
   <li><strong>Expo</strong> delivers app updates.</li>
-  <li><strong>OpenStreetMap</strong> map tiles are loaded from the internet to draw the map; like any website, the map servers see your device's internet address.</li>
-  <!-- DRAFT (Mapbox): replaces the OpenStreetMap line above -->
   <li><strong>Mapbox</strong> provides the map images (street map and satellite), using OpenStreetMap data; if Mapbox is unavailable the map comes from OpenStreetMap. To send the right images, these services see the map area being viewed and your device's internet address, like any website. Jareeye does not send them your name, phone number or requests.</li>
   <li>Phone calls are normal calls through your mobile operator; Jareeye does not record call audio.</li>
 </ul>
 
 <h2>How long we keep it</h2>
 <p>We keep your account information while your account exists. Driver positions are cleared when the driver goes Offline. Call-tap and rating records are kept to show ratings and usage. Internet addresses kept for sign-in safety are deleted after about two days. When your account is deleted, your profile, photos, application, PIN, call taps, ratings and reset requests are deleted.</p>
-<!-- DRAFT: new, after the deletion sentence above -->
 <p>Request records and their step-by-step history are kept after an account is deleted, with your name and phone number removed, unless the request is under review or kept as evidence. Riders' job locations are deleted after 30 days, or 30 days after a review ends.</p>
-<!-- DRAFT (retention periods): new -->
 <p>Old requests that are no longer linked to a person, and Jareeye staff and admin logs, are kept for 2 years; riders' membership payment records are kept for 5 years. After that they are deleted.</p>
 
 <h2>Your choices and deleting your account</h2>
 <ul>
   <li>You can switch off location for Jareeye in your phone's settings at any time; the app then sorts drivers by neighbourhood.</li>
   <li>Drivers can change their photo and go Offline at any time.</li>
-  <!-- DRAFT: new -->
   <li>You can't delete your account while a request you're part of is under review (a customer said it did not arrive). Jareeye staff will resolve it first; then you can delete your account.</li>
   <li>To <strong>delete your account and data</strong>, use "Delete my account" in the app, or email <a href="mailto:jareeye.help@gmail.com?subject=Delete%20my%20Jareeye%20account">jareeye.help@gmail.com</a> from any address with the subject "Delete my Jareeye account" and your phone number. We will confirm by calling that number and delete the account within 30 days. You can also ask by WhatsApp or phone on <a href="https://wa.me/252659740002">+252 65 974 0002</a>.</li>
   <li>What is deleted and what is kept: see <a href="delete-account.html">Delete your Jareeye Moto account</a>.</li>
