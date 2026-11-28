@@ -20,6 +20,7 @@ import { AuthProvider, useAuth } from '@/lib/auth';
 import { LanguageProvider, useI18n } from '@/lib/i18n';
 import { usePushNotifications } from '@/lib/push';
 import { markStartup } from '@/lib/startup-timing';
+import { useUpdateCheck } from '@/lib/update-check';
 import { useWelcomeSeen } from '@/lib/welcome';
 import { AccountDisabled } from '@/components/account-disabled';
 
@@ -50,6 +51,8 @@ function RootNavigator() {
   const busy = loading || !ready || (!fontsLoaded && !fontError) || welcomeSeen === null;
   // Push notifications for whoever is signed in with a profile; taps open the right screen.
   usePushNotifications(profile?.id, language, !busy);
+  // Over-the-air updates: checked a few seconds after the first screen, not at launch.
+  useUpdateCheck(!busy);
 
   useEffect(() => {
     if (busy) return;
