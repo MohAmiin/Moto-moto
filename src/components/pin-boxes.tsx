@@ -1,6 +1,7 @@
 import { useState, type Ref } from 'react';
 import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
+import { FieldLabel } from '@/components/kit';
 import { Txt, withFont } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -46,9 +47,7 @@ export function PinBoxes({
   return (
     <View style={{ gap: 4 }}>
       <View style={styles.head}>
-        <Txt variant="muted" style={styles.label}>
-          {label}
-        </Txt>
+        <FieldLabel text={label} />
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={shown ? t('pin.hide') : t('pin.show')}
@@ -67,8 +66,8 @@ export function PinBoxes({
               style={[
                 styles.box,
                 {
-                  backgroundColor: theme.surfaceMuted,
-                  borderColor: error ? theme.danger : current ? theme.primary : theme.hairline,
+                  backgroundColor: theme.surface,
+                  borderColor: error ? theme.danger : current ? theme.ink : theme.border,
                   borderWidth: current ? 2 : 1,
                 },
               ]}>
@@ -105,12 +104,11 @@ export function PinBoxes({
 
 const styles = StyleSheet.create({
   head: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  label: { fontSize: 12, lineHeight: 16 },
-  toggle: { fontSize: 13, lineHeight: 18, fontWeight: '500' },
+  toggle: { fontSize: 13, lineHeight: 18, fontWeight: '700' },
   // Left to right in every language (the web reads `direction` from the page instead).
   boxes: { flexDirection: 'row', gap: Spacing.two, ...(Platform.OS === 'web' ? {} : { direction: 'ltr' as const }) },
-  box: { flex: 1, height: 56, borderRadius: Radius.input, alignItems: 'center', justifyContent: 'center' },
-  digit: { fontSize: 24, lineHeight: 30, fontWeight: '500', writingDirection: 'ltr' },
+  box: { flex: 1, height: 58, borderRadius: Radius.input, alignItems: 'center', justifyContent: 'center' },
+  digit: { fontSize: 24, lineHeight: 30, fontWeight: '700', writingDirection: 'ltr' },
   // Covers the boxes so a tap focuses it; transparent text and caret so only the boxes show.
   hidden: { position: 'absolute', top: 0, left: 0, right: 0, bottom: 0, opacity: 0.011, color: 'transparent', fontSize: 1 },
 });

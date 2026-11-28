@@ -71,21 +71,21 @@ export const MAP_HTML = `<!doctype html>
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-  html, body, #map { height: 100%; margin: 0; background: #E8E4DE; font-family: -apple-system, system-ui, sans-serif; }
-  .me { width: 18px; height: 18px; border-radius: 50%; background: #F26B1D; border: 3px solid #fff; box-shadow: 0 0 0 7px rgba(242,107,29,.25), 0 1px 4px rgba(0,0,0,.35); }
-  .rider { width: 34px; height: 34px; border-radius: 11px; background: #141414; border: 2px solid #fff; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.35); box-sizing: border-box; }
-  .rider.on { background: #F26B1D; box-shadow: 0 0 0 4px rgba(242,107,29,.3), 0 2px 6px rgba(0,0,0,.35); }
-  .leaflet-popup-content { margin: 10px 12px; font-size: 14px; color: #141414; }
+  html, body, #map { height: 100%; margin: 0; background: #ECE7DF; font-family: -apple-system, system-ui, sans-serif; }
+  .me { width: 18px; height: 18px; border-radius: 50%; background: #F2661C; border: 3px solid #fff; box-shadow: 0 0 0 7px rgba(242,107,29,.25), 0 1px 4px rgba(0,0,0,.35); }
+  .rider { width: 34px; height: 34px; border-radius: 11px; background: #121110; border: 2px solid #fff; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.35); box-sizing: border-box; }
+  .rider.on { background: #F2661C; box-shadow: 0 0 0 4px rgba(242,107,29,.3), 0 2px 6px rgba(0,0,0,.35); }
+  .leaflet-popup-content { margin: 10px 12px; font-size: 14px; color: #121110; }
   .leaflet-control-attribution { font-size: 9px; line-height: 13px; padding: 0 4px; background: rgba(255,255,255,.75) !important; color: #444; }
   .leaflet-control-attribution a { color: #444; text-decoration: none; }
   .mb-logo { width: 66px; height: 17px; margin: 0 0 2px 6px !important; background: url("${MAPBOX_LOGO}") no-repeat center / contain; pointer-events: none; }
   .layers { display: flex; margin: 0 0 6px 8px !important; border-radius: 10px; overflow: hidden; box-shadow: 0 1px 5px rgba(0,0,0,.35); background: #fff; }
-  .layers button { border: 0; background: #fff; color: #141414; font: 600 12px/1 -apple-system, system-ui, sans-serif; padding: 8px 10px; min-height: 32px; cursor: pointer; }
-  .layers button.on { background: #141414; color: #fff; }
+  .layers button { border: 0; background: #fff; color: #121110; font: 600 12px/1 -apple-system, system-ui, sans-serif; padding: 8px 10px; min-height: 32px; cursor: pointer; }
+  .layers button.on { background: #121110; color: #fff; }
   .leaflet-popup-content b { display: block; font-size: 15px; }
   .stop { width: 22px; height: 22px; border-radius: 50%; border: 4px solid #fff; box-shadow: 0 1px 5px rgba(0,0,0,.4); box-sizing: border-box; }
-  .stop.pickup { background: #141414; }
-  .stop.dropoff { background: #F26B1D; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); }
+  .stop.pickup { background: #121110; }
+  .stop.dropoff { background: #F2661C; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); }
   #map.picking { cursor: crosshair; }
 </style>
 </head><body>
@@ -179,8 +179,8 @@ export const MAP_HTML = `<!doctype html>
   function start() { if (!started) { started = true; useLayer(layerName); } }
   setTimeout(start, 1500);
   var meIcon = L.divIcon({ className: '', html: '<div class="me"></div>', iconSize: [18, 18], iconAnchor: [9, 9] });
-  var riderIcon = L.divIcon({ className: '', html: '<div class="rider">${MOPED('#F26B1D')}</div>', iconSize: [34, 34], iconAnchor: [17, 17] });
-  var riderOnIcon = L.divIcon({ className: '', html: '<div class="rider on">${MOPED('#141414')}</div>', iconSize: [34, 34], iconAnchor: [17, 17] });
+  var riderIcon = L.divIcon({ className: '', html: '<div class="rider">${MOPED('#F2661C')}</div>', iconSize: [34, 34], iconAnchor: [17, 17] });
+  var riderOnIcon = L.divIcon({ className: '', html: '<div class="rider on">${MOPED('#121110')}</div>', iconSize: [34, 34], iconAnchor: [17, 17] });
   // Tells the app which rider was tapped, so it can show that rider's card.
   function post(msg) {
     if (window.ReactNativeWebView) window.ReactNativeWebView.postMessage(msg);
@@ -234,7 +234,7 @@ export const MAP_HTML = `<!doctype html>
     if (d.line) {
       var ll = [[d.line.from.lat, d.line.from.lng], [d.line.to.lat, d.line.to.lng]];
       if (line) line.setLatLngs(ll);
-      else line = L.polyline(ll, { color: '#141414', weight: 4, dashArray: '2 9', lineCap: 'round', opacity: 0.85 }).addTo(map);
+      else line = L.polyline(ll, { color: '#121110', weight: 4, dashArray: '2 9', lineCap: 'round', opacity: 0.85 }).addTo(map);
     } else if (line) { map.removeLayer(line); line = null; }
     picking = d.picking || null;
     var wasCenter = centerPick;
@@ -245,7 +245,7 @@ export const MAP_HTML = `<!doctype html>
     if (d.pickup && d.dropoff) {
       var line = [[d.pickup.lat, d.pickup.lng], [d.dropoff.lat, d.dropoff.lng]];
       if (route) route.setLatLngs(line);
-      else route = L.polyline(line, { color: '#141414', weight: 4, dashArray: '2 9', lineCap: 'round', opacity: 0.8 }).addTo(map);
+      else route = L.polyline(line, { color: '#121110', weight: 4, dashArray: '2 9', lineCap: 'round', opacity: 0.8 }).addTo(map);
     } else if (route) { map.removeLayer(route); route = null; }
     var seen = {};
     (d.riders || []).forEach(function (r) {

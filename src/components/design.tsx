@@ -46,7 +46,7 @@ export function HeroCard({
 }) {
   const body = (
     <HeroToneContext.Provider value={tone}>
-      <View style={[styles.hero, tone === 'ink' && { backgroundColor: INK, borderWidth: 1, borderColor: '#2E2A26' }, style]}>{children}</View>
+      <View style={[styles.hero, tone === 'ink' && { backgroundColor: INK, borderWidth: 1, borderColor: '#2A2724' }, style]}>{children}</View>
     </HeroToneContext.Provider>
   );
   if (!onPress) return body;
