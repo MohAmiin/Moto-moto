@@ -1,12 +1,15 @@
 import { useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Linking, Pressable, StyleSheet, View } from 'react-native';
 
 import { AdminButton, Panel } from '@/components/kit';
-import { Txt } from '@/components/ui';
+import { LinkButton, Txt } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
 import { errorKey, supabase } from '@/lib/supabase';
+
+/** The public page on what deleting an account removes and keeps (docs/delete-account.html). */
+export const DELETE_INFO_URL = 'https://mohamedamiin.com/Moto-moto/delete-account.html';
 
 /** Removes every file in a user's folder of a storage bucket. */
 async function removeFolder(bucket: string, userId: string) {
@@ -61,6 +64,7 @@ export function DeleteAccount() {
       <Txt variant="muted" style={{ fontSize: 14, lineHeight: 20 }}>
         {t('acct.deleteBody')}
       </Txt>
+      <LinkButton title={t('acct.deleteInfo')} onPress={() => Linking.openURL(DELETE_INFO_URL)} />
       {error ? <Txt color="danger">{error}</Txt> : null}
       <View style={{ gap: Spacing.two }}>
         <AdminButton title={t('acct.deleteConfirm')} kind="danger" onPress={remove} loading={deleting} />

@@ -110,6 +110,7 @@ const so = {
   'acct.delete': 'Tirtir akoonkayga',
   'acct.deleteTitle': 'Ma tirtiraa akoonkaaga?',
   'acct.deleteBody': 'Akoonkaaga, sawirradaada, codsiga darawalnimada iyo taariikhda wicitaannada waa la tirtiri doonaa. Tan dib looma celin karo.',
+  "acct.deleteInfo": "Waxa la tirtiro iyo waxa la hayo",
   'acct.deleteConfirm': 'Haa, tirtir akoonkayga',
   'acct.deleteCancel': 'Maya, ka noqo',
   'common.cancel': 'Jooji',
@@ -1226,6 +1227,7 @@ const en: Dictionary = {
   'acct.delete': 'Delete my account',
   'acct.deleteTitle': 'Delete your account?',
   'acct.deleteBody': 'Your account, photos, driver application and call history will be deleted. This cannot be undone.',
+  "acct.deleteInfo": "What is deleted and what is kept",
   'acct.deleteConfirm': 'Yes, delete my account',
   'acct.deleteCancel': 'No, keep it',
   'common.cancel': 'Cancel',
@@ -2735,6 +2737,7 @@ const ar: Partial<Dictionary> = {
   "adm.resetHintShort": "اتصل بالرقم أولاً، ثم اطلب الرمز الظاهر على شاشته.",
   "adm.view": "عرض",
   "hm.openRequestLabel": "افتح الطلب {code}، {status}",
+  "acct.deleteInfo": "ما يُحذف وما يُحتفظ به",
 };
 
 const DICTIONARIES: Record<Language, Partial<Dictionary>> = { so, en, ar };
