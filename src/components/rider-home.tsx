@@ -3,7 +3,8 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import { MenuRow, StatusPill, type Presence } from '@/components/design';
 import { NotificationBell } from '@/components/notifications-view';
-import { AdminButton, AdminIcon, AdminScreen, Panel, type AdminIconName } from '@/components/kit';
+import { AdminButton, AdminScreen, Panel, SectionTitle } from '@/components/kit';
+import { ProgressRing } from '@/components/progress-ring';
 import { RiderAvatar } from '@/components/rider-avatar';
 import { Txt } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
@@ -34,6 +35,13 @@ export type RiderHomeProps = {
   callsToday: number | null | undefined;
   /** "4.8" or "New"; null = failed, undefined = loading. */
   rating: string | null | undefined;
+  /** The rider's district, for the small tile. */
+  district?: string | null;
+  /** Busy: minutes left and the share of the busy time still to go (0–1). */
+  minutesLeft?: number;
+  busyFraction?: number;
+  /** The last 7 days, oldest first: true when someone called that day; undefined while loading. */
+  week?: boolean[] | null;
   /** "Free", "Active", "Expires soon"… on the Membership row. */
   membership?: { label: string; tone: 'success' | 'warning' | 'muted' } | null;
   /** The active job card, shown first. */
@@ -57,86 +65,143 @@ export type RiderHomeProps = {
 
 const PRESENCE: Record<RiderState, Presence> = { offline: 'offline', available: 'online', busy: 'busy', job: 'job' };
 
-/** Rider Home: who you are and your status first, one big button, today's figures, then a short menu. */
+/**
+ * Rider Home (dark): who you are and the Online / Busy / Offline control, the status card with the one
+ * orange action, the week of calls, three small figures, then a short menu.
+ */
 export function RiderHomeView(p: RiderHomeProps) {
   const theme = useTheme();
   const { t } = useI18n();
   const fig = (v: number | string | null | undefined) => (v === undefined ? '…' : v === null ? '–' : String(v));
-  const ring = p.state === 'available' ? theme.success : p.state === 'offline' ? theme.textSecondary : theme.primary;
   const pillLabel = { offline: t('rx.pillOffline'), available: t('rx.pillOnline'), busy: t('rx.pillBusy'), job: t('rq.onJob') }[p.state];
+  const waiting = p.pending != null;
+
+  // The status control: each segment runs the matching action (Busy only once online).
+  const segments: { id: 'available' | 'busy' | 'offline'; label: string; disabled: boolean; onPress: () => void }[] = [
+    { id: 'available', label: t('rx.pillOnline'), disabled: waiting || p.state === 'job' || (p.state === 'offline' && p.blocked), onPress: p.state === 'busy' ? p.onFree : p.onGoOnline },
+    { id: 'busy', label: t('rx.pillBusy'), disabled: waiting || p.state !== 'available', onPress: p.onBusy },
+    { id: 'offline', label: t('rx.pillOffline'), disabled: waiting || p.state === 'job', onPress: p.onGoOffline },
+  ];
+  const selected = p.state === 'job' ? 'busy' : p.state;
+
+  const letters = t('day.letters').split(',');
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const d = new Date();
+    d.setDate(d.getDate() - (6 - i));
+    return letters[d.getDay()] ?? '';
+  });
 
   return (
     <AdminScreen>
       <View style={styles.head}>
         <Pressable accessibilityRole="button" accessibilityLabel={t('tab.account')} onPress={p.onAccount}>
-          <RiderAvatar name={p.name} photoPath={p.photoPath} size={52} round />
+          <RiderAvatar name={p.name} photoPath={p.photoPath} size={52} />
         </Pressable>
         <View style={{ flex: 1, gap: 1 }}>
-          <Txt style={styles.code} numberOfLines={1}>
-            {p.code ?? p.name}
+          <Txt style={styles.name} numberOfLines={1}>
+            {p.name}
           </Txt>
           <Txt variant="muted" style={styles.small} numberOfLines={1}>
-            {[p.code ? p.name : null, p.plate].filter(Boolean).join(' · ')}
+            {[p.code, p.plate].filter(Boolean).join(' · ')}
           </Txt>
         </View>
-        <StatusPill presence={PRESENCE[p.state]} label={pillLabel} />
         <NotificationBell count={p.unreadNotifications ?? 0} onPress={p.onNotifications} />
+      </View>
+
+      <View accessibilityRole="tablist" style={[styles.track, { backgroundColor: theme.surface, borderColor: theme.hairline }]}>
+        {segments.map((sgm) => {
+          const on = selected === sgm.id;
+          const color = sgm.id === 'available' ? theme.successDot : sgm.id === 'busy' ? theme.primary : theme.textSecondary;
+          return (
+            <Pressable
+              key={sgm.id}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: on, disabled: sgm.disabled && !on }}
+              disabled={on || sgm.disabled}
+              onPress={sgm.onPress}
+              style={[styles.seg, on && { backgroundColor: theme.surfaceMuted }, !on && sgm.disabled && { opacity: 0.45 }]}>
+              {on ? <View style={[styles.segDot, { backgroundColor: color }]} /> : null}
+              <Txt style={[styles.segText, { color: on ? theme.text : theme.textSecondary }, on && { fontWeight: '700' }]} numberOfLines={1}>
+                {sgm.label}
+              </Txt>
+            </Pressable>
+          );
+        })}
       </View>
 
       {p.job}
 
-      {/* The status, big: it's what riders check on the road. Green only when customers can see you. */}
-      <View style={styles.center} accessibilityLiveRegion="polite">
-        <View style={[styles.halo, { backgroundColor: ring, opacity: 0.12 }]} />
-        <View style={[styles.circle, { borderColor: ring, backgroundColor: theme.surface }]}>
-          <AdminIcon name="moped" size={56} color={ring} />
+      <Panel style={styles.status}>
+        <View accessibilityLiveRegion="polite" style={{ gap: Spacing.three }}>
+          <StatusPill presence={PRESENCE[p.state]} label={pillLabel} />
+          {p.state === 'busy' ? (
+            <View style={styles.ringBox}>
+              <ProgressRing size={RING} stroke={10} progress={p.busyFraction ?? 1} color={theme.primary} track={theme.surfaceMuted}>
+                <Txt style={styles.ringValue}>{p.minutesLeft ?? '–'}</Txt>
+                <Txt variant="muted" style={styles.ringLabel}>
+                  {t('rx.minLeftLabel')}
+                </Txt>
+              </ProgressRing>
+            </View>
+          ) : null}
+          <View style={{ gap: 4 }}>
+            <Txt style={styles.title} accessibilityRole="header">
+              {p.title}
+            </Txt>
+            <Txt variant="muted" style={styles.body}>
+              {p.body}
+            </Txt>
+          </View>
         </View>
-        <Txt style={styles.title} accessibilityRole="header">
-          {p.title}
-        </Txt>
-        <Txt variant="muted" style={styles.body}>
-          {p.body}
-        </Txt>
-      </View>
-
-      {p.state === 'offline' ? (
-        <AdminButton
-          title={t('rx.goOnline')}
-          icon="power"
-          onPress={p.onGoOnline}
-          loading={p.pending === 'online'}
-          disabled={p.pending != null || p.blocked}
-          style={styles.big}
-        />
-      ) : p.state === 'job' ? null : (
-        <View style={styles.buttons}>
-          {p.state === 'available' ? (
-            <AdminButton title={t('rider.goBusy')} kind="dark" onPress={p.onBusy} loading={p.pending === 'busy'} disabled={p.pending != null} style={[styles.big, { flex: 1 }]} />
-          ) : (
-            <AdminButton title={t('rider.goFree')} onPress={p.onFree} loading={p.pending === 'free'} disabled={p.pending != null} style={[styles.big, { flex: 1 }]} />
-          )}
-          <AdminButton title={t('rx.goOffline')} kind="outline" icon="power" onPress={p.onGoOffline} loading={p.pending === 'offline'} disabled={p.pending != null} style={[styles.big, { flex: 1 }]} />
-        </View>
-      )}
-      {p.footnote ? (
-        <Txt variant="muted" style={[styles.small, { textAlign: 'center' }]} accessibilityLiveRegion="polite">
-          {p.footnote}
-        </Txt>
-      ) : null}
+        {p.state === 'offline' ? (
+          <AdminButton title={t('rx.goOnline')} icon="power" onPress={p.onGoOnline} loading={p.pending === 'online'} disabled={waiting || p.blocked} />
+        ) : p.state === 'job' ? null : (
+          <View style={{ gap: Spacing.two }}>
+            {p.state === 'available' ? (
+              <AdminButton title={t('rider.goBusy')} onPress={p.onBusy} loading={p.pending === 'busy'} disabled={waiting} />
+            ) : (
+              <AdminButton title={t('rider.goFree')} onPress={p.onFree} loading={p.pending === 'free'} disabled={waiting} />
+            )}
+            <AdminButton title={t('rx.goOffline')} kind="outline" onPress={p.onGoOffline} loading={p.pending === 'offline'} disabled={waiting} />
+          </View>
+        )}
+        {p.footnote ? (
+          <Txt variant="muted" style={[styles.small, { textAlign: 'center' }]} accessibilityLiveRegion="polite">
+            {p.footnote}
+          </Txt>
+        ) : null}
+      </Panel>
 
       {p.notices}
 
-      <Panel style={styles.figures}>
-        <Figure icon="delivery" value={fig(p.deliveries)} label={t('rx.figDeliveries')} />
-        <View style={[styles.divider, { backgroundColor: theme.hairline }]} />
-        <Figure icon="star" value={fig(p.rating)} label={t('rider.statRating')} />
-        <View style={[styles.divider, { backgroundColor: theme.hairline }]} />
-        <Figure icon="phone" value={fig(p.callsToday)} label={t('rx.figCallsToday')} />
-      </Panel>
+      {p.week !== null ? (
+        <View style={{ gap: Spacing.two }}>
+          <SectionTitle title={t('rx.yourWeek')} />
+          <View style={styles.week} accessible accessibilityLabel={t('rx.weekHint')}>
+            {days.map((letter, i) => {
+              const today = i === 6;
+              const called = p.week?.[i] ?? false;
+              const bg = today ? theme.primary : called ? theme.text : theme.surfaceMuted;
+              return (
+                <View key={i} style={styles.dayCol}>
+                  <View style={[styles.day, { backgroundColor: p.week === undefined ? theme.surface : bg }]} />
+                  <Txt style={[styles.dayLetter, { color: today ? theme.text : theme.textSecondary }, today && { fontWeight: '700' }]}>{letter}</Txt>
+                </View>
+              );
+            })}
+          </View>
+        </View>
+      ) : null}
+
+      <View style={styles.tiles}>
+        <SmallTile value={fig(p.callsToday)} label={t('rx.figCallsToday')} />
+        <SmallTile value={fig(p.rating)} label={t('rider.statRating')} />
+        <SmallTile value={p.district ?? '–'} label={t('common.district')} />
+      </View>
 
       <Panel padded={false}>
         <MenuRow icon="stats" title={t('st.title')} onPress={p.onStats} />
-        <MenuRow icon="history" title={t('rx.myDeliveries')} onPress={p.onDeliveries} />
+        <MenuRow icon="history" title={t('rx.myDeliveries')} value={p.deliveries == null ? null : `${p.deliveries}`} onPress={p.onDeliveries} />
         <MenuRow icon="membership" title={t('rx.membership')} badge={p.membership} onPress={p.onMembership} />
         <MenuRow
           icon="message"
@@ -150,37 +215,42 @@ export function RiderHomeView(p: RiderHomeProps) {
   );
 }
 
-function Figure({ icon, value, label }: { icon: AdminIconName; value: string; label: string }) {
+function SmallTile({ value, label }: { value: string; label: string }) {
   const theme = useTheme();
   return (
-    <View style={styles.figure} accessible accessibilityLabel={`${label}: ${value}`}>
-      <AdminIcon name={icon} size={20} color={theme.primary} />
-      <Txt style={styles.figValue} numberOfLines={1} adjustsFontSizeToFit>
+    <View style={[styles.tile, { backgroundColor: theme.surface, borderColor: theme.hairline }]} accessible accessibilityLabel={`${label}: ${value}`}>
+      <Txt style={styles.tileValue} numberOfLines={1} adjustsFontSizeToFit>
         {value}
       </Txt>
-      <Txt variant="muted" style={styles.figLabel} numberOfLines={2}>
+      <Txt variant="muted" style={styles.tileLabel} numberOfLines={2}>
         {label}
       </Txt>
     </View>
   );
 }
 
-const CIRCLE = 128;
+const RING = 168;
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 4 },
-  code: { fontSize: 18, lineHeight: 24, fontWeight: '500' },
+  head: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 4, paddingTop: Spacing.two },
+  name: { fontSize: 19, lineHeight: 24, fontWeight: '700' },
   small: { fontSize: 13, lineHeight: 18 },
-  center: { alignItems: 'center', gap: Spacing.one, paddingTop: Spacing.three },
-  halo: { position: 'absolute', top: Spacing.three - 16, width: CIRCLE + 32, height: CIRCLE + 32, borderRadius: (CIRCLE + 32) / 2 },
-  circle: { width: CIRCLE, height: CIRCLE, borderRadius: CIRCLE / 2, borderWidth: 5, alignItems: 'center', justifyContent: 'center', marginBottom: Spacing.three },
-  title: { fontSize: 24, lineHeight: 30, fontWeight: '500', textAlign: 'center' },
-  body: { fontSize: 15, lineHeight: 21, textAlign: 'center', maxWidth: 340 },
-  big: { minHeight: 56, borderRadius: Radius.pill },
-  buttons: { flexDirection: 'row', gap: Spacing.two },
-  figures: { flexDirection: 'row', alignItems: 'stretch', paddingVertical: Spacing.three },
-  figure: { flex: 1, alignItems: 'center', gap: 2 },
-  figValue: { fontSize: 22, lineHeight: 28, fontWeight: '500', fontVariant: ['tabular-nums'] },
-  figLabel: { fontSize: 12, lineHeight: 16, textAlign: 'center' },
-  divider: { width: StyleSheet.hairlineWidth, marginVertical: Spacing.one },
+  track: { flexDirection: 'row', borderRadius: Radius.pill, borderWidth: 1, padding: 4, gap: 4 },
+  seg: { flex: 1, flexDirection: 'row', gap: 6, minHeight: 44, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 6 },
+  segDot: { width: 8, height: 8, borderRadius: 4 },
+  segText: { fontSize: 14, lineHeight: 18, fontWeight: '500' },
+  status: { padding: Spacing.four - 4, gap: Spacing.four - 4, borderRadius: Radius.large },
+  ringBox: { alignItems: 'center', paddingVertical: Spacing.two },
+  ringValue: { fontSize: 52, lineHeight: 58, fontWeight: '700', letterSpacing: -1, fontVariant: ['tabular-nums'] },
+  ringLabel: { fontSize: 13, lineHeight: 17, fontWeight: '600' },
+  title: { fontSize: 24, lineHeight: 30, fontWeight: '700', letterSpacing: -0.4 },
+  body: { fontSize: 15, lineHeight: 21 },
+  week: { flexDirection: 'row', gap: Spacing.two },
+  dayCol: { flex: 1, alignItems: 'center', gap: 6 },
+  day: { width: '100%', aspectRatio: 1, borderRadius: 12 },
+  dayLetter: { fontSize: 12, lineHeight: 16, fontWeight: '600' },
+  tiles: { flexDirection: 'row', gap: Spacing.two },
+  tile: { flex: 1, borderWidth: 1, borderRadius: Radius.tile, padding: Spacing.three - 2, gap: 2, minHeight: 88, justifyContent: 'flex-end' },
+  tileValue: { fontSize: 24, lineHeight: 30, fontWeight: '700', fontVariant: ['tabular-nums'], letterSpacing: -0.4 },
+  tileLabel: { fontSize: 12, lineHeight: 16, fontWeight: '600' },
 });

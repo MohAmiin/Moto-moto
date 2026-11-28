@@ -12,6 +12,7 @@ import { fetchMyStats } from '@/lib/requests';
 import { needsPayment, useMyMembership } from '@/lib/membership';
 import { riderCode, shownRating } from '@/lib/rider';
 import { useAvailability } from '@/lib/rider-availability-context';
+import { BUSY_MINUTES } from '@/hooks/use-rider-availability';
 import { useRiderRequests } from '@/lib/rider-requests-context';
 import { ACTIVE_CITY, inCity } from '@/lib/service-area';
 import { supabase } from '@/lib/supabase';
@@ -32,7 +33,13 @@ function summarize(rows: CallRow[]) {
   const weekStart = dayStart(6);
   const today = dayStart(0);
   const recent = rows.map((r) => new Date(r.created_at)).filter((d) => d >= weekStart);
-  return { today: recent.filter((d) => d >= today).length, week: recent.length };
+  // Oldest day first: was there a call tap that day?
+  const days = Array.from({ length: 7 }, (_, i) => {
+    const from = dayStart(6 - i);
+    const to = dayStart(5 - i);
+    return recent.some((d) => d >= from && d < to);
+  });
+  return { today: recent.filter((d) => d >= today).length, week: recent.length, days };
 }
 
 /** Re-renders every `ms` so countdowns stay current. The clock is read in the timer, not during render. */
@@ -101,6 +108,7 @@ export default function RiderHome() {
 
   const state: 'offline' | 'available' | 'busy' | 'job' = jobId ? 'job' : busy ? 'busy' : online ? 'available' : 'offline';
   const minutesLeft = busy && busyUntil ? Math.max(1, Math.ceil((new Date(busyUntil).getTime() - now) / 60_000)) : 0;
+  const busyFraction = busy && busyUntil ? Math.min(1, Math.max(0, (new Date(busyUntil).getTime() - now) / (BUSY_MINUTES * 60_000))) : 1;
   const untilTime = busyUntil ? new Date(busyUntil).toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit' }) : '';
   const look = {
     offline: { title: t('rider.offlineTitle'), body: t('rx.offlineBody') },
@@ -140,6 +148,10 @@ export default function RiderHome() {
       blocked={blocked}
       footnote={saving ?? (membership?.status === 'active' ? t('mem.activeLine', { n: membership.days_left ?? 0 }) : null)}
       deliveries={delivered}
+      district={application?.district ?? profile!.district ?? null}
+      minutesLeft={minutesLeft}
+      busyFraction={busyFraction}
+      week={stats ? stats.days : statsFailed ? null : undefined}
       callsToday={stats ? stats.today : statsFailed ? null : undefined}
       rating={rating === undefined ? (statsFailed ? null : undefined) : (rating ?? t('rating.new'))}
       membership={

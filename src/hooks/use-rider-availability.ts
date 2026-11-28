@@ -10,7 +10,7 @@ import { supabase } from '@/lib/supabase';
 const PING_MS = 30_000;
 const JOB_PING_MS = 15_000;
 // "I'm on a delivery" hides the driver for this long, in case they forget to come back.
-const BUSY_MINUTES = 45;
+export const BUSY_MINUTES = 45;
 
 /** The rider's profile row in Supabase, written only through these four saves. */
 function supabaseStore(riderId: string): AvailabilityStore {

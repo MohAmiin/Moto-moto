@@ -393,6 +393,10 @@ const so = {
   'rx.availableBody': "Dadka kuu dhow way ku arki karaan oo kugu wici karaan {phone}.",
   'rx.offlineBody': "Macaamiishu kuma arki karaan. Online noqo marka aad diyaar u tahay wicitaanno.",
   'rx.busyLeft': "Mashquul · {n} daqiiqo ayaa hartay",
+  "rx.minLeft": "{n} daqiiqo ayaa hadhay",
+  "rx.minLeftLabel": "daqiiqo ayaa hadhay",
+  "rx.yourWeek": "Toddobaadkaaga",
+  "rx.weekHint": "Maalmaha lagu soo wacay",
   'rx.busyBody': "Macaamiisha waa lagaa qariyay ilaa {time}, ama ilaa aad riixdo \"Waan firaaqoobay\".",
   'rx.goOnline': "Online noqo",
   'rx.goOffline': "Ka bax online",
@@ -1486,6 +1490,10 @@ const en: Dictionary = {
   'rx.availableBody': "Customers nearby can see you and call you on {phone}.",
   'rx.offlineBody': "Customers can't see you. Go online when you're ready for calls.",
   'rx.busyLeft': "Busy · {n} min left",
+  "rx.minLeft": "{n} min left",
+  "rx.minLeftLabel": "min left",
+  "rx.yourWeek": "Your week",
+  "rx.weekHint": "Days customers called you",
   'rx.busyBody': "Hidden from customers until {time}, or until you tap I'm free again.",
   'rx.goOnline': "Go online",
   'rx.goOffline': "Go offline",
@@ -2684,6 +2692,10 @@ const ar: Partial<Dictionary> = {
   "hm.statRating": "التقييم",
   "map.yourLocation": "موقعك",
   "rate.send": "أرسل التقييم",
+  "rx.minLeft": "متبقي {n} دقيقة",
+  "rx.yourWeek": "أسبوعك",
+  "rx.weekHint": "الأيام التي اتصل بك فيها العملاء",
+  "rx.minLeftLabel": "دقيقة متبقية",
 };
 
 const DICTIONARIES: Record<Language, Partial<Dictionary>> = { so, en, ar };
