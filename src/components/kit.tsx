@@ -603,6 +603,49 @@ export function TextField({
   );
 }
 
+/** One white card of fields separated by thin dividers (forms). */
+export function FieldGroup({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const theme = useTheme();
+  const items = (Array.isArray(children) ? children : [children]).filter(Boolean);
+  return (
+    <View style={[styles.group, { backgroundColor: theme.surface, borderColor: theme.hairline }, style]}>
+      {items.map((child, i) => (
+        <View key={i} style={i > 0 && { borderTopWidth: 1, borderTopColor: theme.hairline }}>
+          {child}
+        </View>
+      ))}
+    </View>
+  );
+}
+
+/** A field inside a FieldGroup: small uppercase label above a borderless value. */
+export function GroupInput({ label, style, ...input }: React.ComponentProps<typeof TextInput> & { label: string }) {
+  const theme = useTheme();
+  return (
+    <View style={styles.groupItem}>
+      <FieldLabel text={label} />
+      <TextInput
+        placeholderTextColor={theme.textSecondary}
+        accessibilityLabel={label}
+        returnKeyType="done"
+        submitBehavior="blurAndSubmit"
+        {...input}
+        style={[withFont({ fontWeight: '600' }), styles.groupInput, { color: theme.text }, style]}
+      />
+    </View>
+  );
+}
+
+/** Any content under a small label inside a FieldGroup (chips, pickers). */
+export function GroupItem({ label, children }: { label?: string; children: ReactNode }) {
+  return (
+    <View style={styles.groupItem}>
+      {label ? <FieldLabel text={label} /> : null}
+      {children}
+    </View>
+  );
+}
+
 /** A +252 phone number field in the kit's style. Numbers always read left to right. */
 export function PhoneTextField({
   label,
@@ -789,6 +832,9 @@ const styles = StyleSheet.create({
   seg: { flex: 1, minHeight: 40, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.two },
   segText: { fontSize: 14, lineHeight: 18, fontWeight: '500' },
   upper: { ...Type.label },
+  group: { borderRadius: Radius.card, borderWidth: 1, overflow: 'hidden' },
+  groupItem: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.three - 4, gap: 4, minHeight: 64, justifyContent: 'center' },
+  groupInput: { fontSize: 16, paddingVertical: 4, minHeight: 32 },
   badge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, alignSelf: 'flex-start', maxWidth: 160 },
   badgeText: { fontSize: 12, lineHeight: 16, fontWeight: '600' },
   empty: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 4, paddingVertical: Spacing.two },

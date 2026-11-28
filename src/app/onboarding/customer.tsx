@@ -1,6 +1,8 @@
 import { useState } from 'react';
 
-import { AdminButton, AdminScreen, DetailBar, FilterChips, Panel, TextField } from '@/components/kit';
+import { View } from 'react-native';
+
+import { AdminButton, AdminScreen, DetailBar, FieldGroup, FilterChips, GroupInput, GroupItem } from '@/components/kit';
 import { Txt } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
 import { AREA_OPTIONS, DEFAULT_AREA } from '@/lib/format';
@@ -39,17 +41,22 @@ export default function CustomerOnboarding() {
       <Txt variant="muted" style={{ fontSize: 14, lineHeight: 20 }}>
         {t('onb.detailsSub')}
       </Txt>
-      <Panel>
-        <TextField label={t('onb.yourName')} value={name} onChangeText={setName} autoComplete="name" placeholder={t('onb.namePh')} error={error} />
-        <Txt variant="muted" style={{ fontSize: 12, lineHeight: 16 }}>
-          {t('onb.yourDistrict')}
+      <FieldGroup>
+        <GroupInput label={t('onb.yourName')} value={name} onChangeText={setName} autoComplete="name" placeholder={t('onb.namePh')} />
+        <GroupItem label={t('onb.yourDistrict')}>
+          <FilterChips options={AREA_OPTIONS} value={district} onChange={setDistrict} />
+        </GroupItem>
+      </FieldGroup>
+      {error ? (
+        <Txt color="danger" style={{ fontSize: 13, lineHeight: 18 }} accessibilityRole="alert">
+          {error}
         </Txt>
-        <FilterChips options={AREA_OPTIONS} value={district} onChange={setDistrict} />
-        <Txt variant="muted" style={{ fontSize: 13, lineHeight: 18 }}>
-          {t('onb.changeLater')}
-        </Txt>
-        <AdminButton title={t('onb.start')} onPress={save} loading={saving} />
-      </Panel>
+      ) : null}
+      <Txt variant="muted" style={{ fontSize: 13, lineHeight: 18 }}>
+        {t('onb.changeLater')}
+      </Txt>
+      <View style={{ flex: 1 }} />
+      <AdminButton title={t('onb.start')} onPress={save} loading={saving} />
     </AdminScreen>
   );
 }

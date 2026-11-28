@@ -1,11 +1,11 @@
 import * as ImagePicker from 'expo-image-picker';
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Pressable, StyleSheet, Switch, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { AdminButton, AdminIcon, FilterChips, TextField } from '@/components/kit';
+import { AdminButton, AdminIcon, FieldGroup, FieldLabel, FilterChips, GroupInput, GroupItem } from '@/components/kit';
 import { Txt } from '@/components/ui';
-import { Spacing } from '@/constants/theme';
+import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
 import { AREA_OPTIONS, toDistrict } from '@/lib/format';
@@ -98,44 +98,55 @@ export function RiderApplicationForm({ createProfile }: { createProfile: boolean
   const theme = useTheme();
   return (
     <View style={{ gap: Spacing.three }}>
-      {createProfile ? (
-        <TextField label={t('rf.fullName')} value={name} onChangeText={setName} autoComplete="name" placeholder={t('rf.fullNamePh')} />
-      ) : null}
-      <TextField label={t('rf.idNumber')} value={idNumber} onChangeText={setIdNumber} placeholder={t('rf.idPh')} />
-      <TextField label={t('rf.plate')} value={plate} onChangeText={setPlate} autoCapitalize="characters" placeholder={t('rf.platePh')} />
-      <View style={{ gap: 4 }}>
-        <Txt variant="muted" style={styles.label}>
-          {t('rf.workDistrict')}
-        </Txt>
-        <FilterChips options={AREA_OPTIONS} value={district} onChange={setDistrict} />
-      </View>
-
       <PhotoPicker
         label={t('rf.facePhoto')}
         asset={face}
         onPress={pickFace}
+        round
         title={face ? t('rf.photoChosen') : profile?.photo_path ? t('rf.photoExists') : t('rf.photoAdd')}
         hint={face ? t('rf.photoChange') : t('rf.faceHint')}
       />
 
-      <PhotoPicker
-        label={t('rf.idPhoto')}
-        asset={photo}
-        onPress={pickPhoto}
-        title={photo ? t('rf.photoChosen') : application?.id_photo_path ? t('rf.photoExists') : t('rf.photoAdd')}
-        hint={photo ? t('rf.photoChange') : t('rf.photoHint')}
-      />
+      <FieldGroup>
+        {createProfile ? (
+          <GroupInput label={t('rf.fullName')} value={name} onChangeText={setName} autoComplete="name" placeholder={t('rf.fullNamePh')} />
+        ) : null}
+        <GroupInput label={t('rf.plate')} value={plate} onChangeText={setPlate} autoCapitalize="characters" placeholder={t('rf.platePh')} />
+        <GroupItem label={t('rf.workDistrict')}>
+          <FilterChips options={AREA_OPTIONS} value={district} onChange={setDistrict} />
+        </GroupItem>
+      </FieldGroup>
 
-      <View style={styles.agree}>
-        <Switch
-          value={agree}
-          onValueChange={setAgree}
-          accessibilityLabel={t('rf.agree')}
-          trackColor={{ false: theme.hairline, true: theme.primary }}
-          thumbColor="#FFFFFF"
-        />
-        <Txt style={styles.agreeText}>{t('rf.agree')}</Txt>
+      <FieldLabel text={t('rf.optional')} />
+      <View style={styles.optional}>
+        <View style={{ flex: 1 }}>
+          <FieldGroup style={{ flex: 1 }}>
+            <GroupInput label={t('rf.idNumber')} value={idNumber} onChangeText={setIdNumber} placeholder={t('rf.idPh')} />
+          </FieldGroup>
+        </View>
+        <View style={{ flex: 1 }}>
+          <PhotoPicker
+            label={t('rf.idPhoto')}
+            asset={photo}
+            onPress={pickPhoto}
+            compact
+            title={photo ? t('rf.photoChosen') : application?.id_photo_path ? t('rf.photoExists') : t('rf.photoAdd')}
+            hint={photo ? t('rf.photoChange') : t('rf.photoHint')}
+          />
+        </View>
       </View>
+
+      <Pressable
+        accessibilityRole="checkbox"
+        accessibilityState={{ checked: agree }}
+        accessibilityLabel={t('rf.agree')}
+        onPress={() => setAgree((a) => !a)}
+        style={styles.agree}>
+        <View style={[styles.box, agree ? { backgroundColor: theme.ink, borderColor: theme.ink } : { borderColor: theme.border, backgroundColor: theme.surface }]}>
+          {agree ? <Txt style={[styles.tick, { color: theme.onInk }]}>✓</Txt> : null}
+        </View>
+        <Txt style={styles.agreeText}>{t('rf.agree')}</Txt>
+      </Pressable>
 
       {error ? (
         <Txt color="danger" style={styles.small} accessibilityRole="alert">
@@ -147,55 +158,64 @@ export function RiderApplicationForm({ createProfile }: { createProfile: boolean
   );
 }
 
+/** A dashed "add a photo" row (or, `compact`, a dashed tile). */
 function PhotoPicker({
   label,
   asset,
   onPress,
   title,
   hint,
+  round = false,
+  compact = false,
 }: {
   label: string;
   asset: ImagePicker.ImagePickerAsset | null;
   onPress: () => void;
   title: string;
   hint: string;
+  round?: boolean;
+  compact?: boolean;
 }) {
   const theme = useTheme();
+  const thumb = round ? styles.thumbRound : styles.thumb;
   return (
-    <View style={{ gap: 4 }}>
-      <Txt variant="muted" style={styles.label}>
-        {label}
-      </Txt>
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel={`${label}: ${title}`}
-        onPress={onPress}
-        style={({ pressed }) => [styles.upload, { borderColor: theme.hairline, backgroundColor: theme.surfaceMuted, opacity: pressed ? 0.8 : 1 }]}>
-        {asset ? (
-          <Image source={{ uri: asset.uri }} style={styles.preview} contentFit="cover" />
-        ) : (
-          <View style={[styles.preview, styles.placeholder, { backgroundColor: theme.surface, borderColor: theme.hairline }]}>
-            <AdminIcon name="camera" size={20} color={theme.textSecondary} />
-          </View>
-        )}
-        <View style={{ flex: 1, gap: 2 }}>
-          <Txt style={styles.pickTitle}>{title}</Txt>
-          <Txt variant="muted" style={styles.small}>
-            {hint}
-          </Txt>
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={`${label}: ${title}`}
+      onPress={onPress}
+      style={({ pressed }) => [
+        compact ? styles.uploadTile : styles.upload,
+        { borderColor: theme.starEmpty, backgroundColor: theme.surface, opacity: pressed ? 0.8 : 1 },
+      ]}>
+      {asset ? (
+        <Image source={{ uri: asset.uri }} style={thumb} contentFit="cover" />
+      ) : (
+        <View style={[thumb, styles.placeholder, { backgroundColor: theme.sand }]}>
+          <AdminIcon name="camera" size={20} color={theme.text} />
         </View>
-      </Pressable>
-    </View>
+      )}
+      <View style={{ flex: compact ? undefined : 1, gap: 2 }}>
+        {compact ? <FieldLabel text={label} /> : <Txt style={styles.pickTitle}>{label}</Txt>}
+        <Txt style={compact ? styles.pickSmall : styles.small} variant={compact ? 'body' : 'muted'} numberOfLines={compact ? 2 : undefined}>
+          {compact ? title : `${title} · ${hint}`}
+        </Txt>
+      </View>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: 12, lineHeight: 16 },
   small: { fontSize: 13, lineHeight: 18 },
-  upload: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 4, borderWidth: 1, borderStyle: 'dashed', borderRadius: 12, padding: Spacing.two + 4, minHeight: 72 },
-  preview: { width: 52, height: 52, borderRadius: 10 },
-  placeholder: { alignItems: 'center', justifyContent: 'center', borderWidth: StyleSheet.hairlineWidth },
-  pickTitle: { fontSize: 15, lineHeight: 20, fontWeight: '500' },
-  agree: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 4 },
+  upload: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 4, borderWidth: 1.5, borderStyle: 'dashed', borderRadius: Radius.card, padding: Spacing.three, minHeight: 84 },
+  uploadTile: { flex: 1, gap: Spacing.two, borderWidth: 1.5, borderStyle: 'dashed', borderRadius: Radius.card, padding: Spacing.three - 4, minHeight: 64 },
+  thumb: { width: 44, height: 44, borderRadius: 12 },
+  thumbRound: { width: 56, height: 56, borderRadius: 28 },
+  placeholder: { alignItems: 'center', justifyContent: 'center' },
+  pickTitle: { fontSize: 16, lineHeight: 22, fontWeight: '700' },
+  pickSmall: { fontSize: 13, lineHeight: 18, fontWeight: '600' },
+  optional: { flexDirection: 'row', gap: Spacing.three - 4, alignItems: 'stretch' },
+  agree: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 4, minHeight: 44 },
+  box: { width: 24, height: 24, borderRadius: 7, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  tick: { fontSize: 13, lineHeight: 15, fontWeight: '700' },
   agreeText: { flex: 1, fontSize: 14, lineHeight: 20 },
 });

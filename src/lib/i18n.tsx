@@ -20,6 +20,7 @@ const so = {
   // Common
   'common.signOut': 'Ka bax',
   'common.back': 'Dib u noqo',
+  "common.continue": "Sii wad",
   'common.add': 'Ku dar',
   'common.addOne': 'Ku dar mid',
   'common.removeOne': 'Ka yaree',
@@ -81,6 +82,7 @@ const so = {
   'rf.fullName': 'Magaca oo buuxa',
   'rf.fullNamePh': 'tus. Cabdi Xasan Faarax',
   'rf.idNumber': 'Lambarka aqoonsiga (ikhtiyaari)',
+  "rf.optional": "Ikhtiyaari",
   'rf.idPh': 'tus. 1234567',
   'rf.plate': 'Taarikada mootada',
   'rf.platePh': 'tus. MT 214',
@@ -409,6 +411,7 @@ const so = {
   'rx.areaSaved': "Waa la keydiyay",
   'rx.jry': "Lambarka Jareeye",
   'rx.applicationTitle': "Codsigaaga",
+  "rx.gotApplication": "Codsigaaga waan helnay",
   'rx.underReview': "Waa la eegayaa",
   'rx.pendingIntro': "Waad ku mahadsan tahay codsiga. Laba tallaabo kale kadib waxaad bilaabi kartaa qaadashada wicitaannada. Boggan si toos ah ayuu isu cusboonaysiiyaa.",
   'rx.steps': "Tallaabooyinka",
@@ -1029,6 +1032,7 @@ const so = {
   // Contact Jareeye, office messages, notifications
   "ct.title": "La xiriir Jareeye",
   "ct.office": "Xafiiska Jareeye",
+  "ct.callOffice": "Wac xafiiska Jareeye",
   "ct.messageOffice": "Fariin u dir xafiiska",
   "ct.newCount": "{n} cusub",
   "ct.supportLine": "Caawinta Jareeye: {phone}",
@@ -1115,6 +1119,7 @@ type Dictionary = Record<TKey, string>;
 const en: Dictionary = {
   'common.signOut': 'Sign out',
   'common.back': 'Back',
+  "common.continue": "Continue",
   'common.add': 'Add',
   'common.addOne': 'Add one',
   'common.removeOne': 'Remove one',
@@ -1171,6 +1176,7 @@ const en: Dictionary = {
   'rf.fullName': 'Full name',
   'rf.fullNamePh': 'e.g. Abdi Hassan Farah',
   'rf.idNumber': 'ID number (optional)',
+  "rf.optional": "Optional",
   'rf.idPh': 'e.g. 1234567',
   'rf.plate': 'Bike plate',
   'rf.platePh': 'e.g. MT 214',
@@ -1491,6 +1497,7 @@ const en: Dictionary = {
   'rx.areaSaved': "Saved",
   'rx.jry': "Jareeye number",
   'rx.applicationTitle': "Your application",
+  "rx.gotApplication": "We've got your application",
   'rx.underReview': "Under review",
   'rx.pendingIntro': "Thanks for applying. Two more steps and you can start taking calls. This page updates by itself.",
   'rx.steps': "Steps",
@@ -2111,6 +2118,7 @@ const en: Dictionary = {
   // Contact Jareeye, office messages, notifications
   "ct.title": "Contact Jareeye",
   "ct.office": "Jareeye office",
+  "ct.callOffice": "Call the Jareeye office",
   "ct.messageOffice": "Message the office",
   "ct.newCount": "{n} new",
   "ct.supportLine": "Jareeye support: {phone}",
@@ -2651,6 +2659,10 @@ const ar: Partial<Dictionary> = {
   'phone.errTaken': "حساب آخر يستخدم هذا الرقم. لم يتغير شيء.",
   'phone.errSame': "هذا هو رقم الحساب بالفعل.",
   'phone.changed': "تم تغيير الرقم إلى {phone}.",
+  "common.continue": "متابعة",
+  "rf.optional": "اختياري",
+  "ct.callOffice": "اتصل بمكتب Jareeye",
+  "rx.gotApplication": "استلمنا طلبك",
 };
 
 const DICTIONARIES: Record<Language, Partial<Dictionary>> = { so, en, ar };

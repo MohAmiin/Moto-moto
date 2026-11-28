@@ -1,12 +1,15 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Linking, StyleSheet, View } from 'react-native';
 
-import { AdminButton, AdminIcon, AdminScreen, Badge, InfoLine, Notice, Panel, SectionTitle, TopBar } from '@/components/kit';
+import { BrandLogo } from '@/components/brand-logo';
+import { useSupportPhone } from '@/components/contact-jareeye';
+import { AdminButton, AdminScreen, Badge, InfoLine, Notice, Panel, SectionTitle } from '@/components/kit';
 import { DeleteAccount } from '@/components/delete-account';
 import { PhoneCheck } from '@/components/phone-check';
 import { Preferences } from '@/components/preferences';
 import { RiderApplicationForm } from '@/components/rider-application-form';
-import { Txt } from '@/components/ui';
+import { LinkButton, Txt } from '@/components/ui';
+import { telUrl } from '@/lib/call-log';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
@@ -24,6 +27,7 @@ export function RiderApplicationScreen() {
   const { t, locale } = useI18n();
   const { profile, application, signOut } = useAuth();
   const [phoneCheck, setPhoneCheck] = useState<boolean>();
+  const supportPhone = useSupportPhone();
   useEffect(() => {
     let active = true;
     fetchRequirePhoneCheck().then((on) => {
@@ -37,16 +41,28 @@ export function RiderApplicationScreen() {
 
   const footer = (
     <>
+      <AdminButton title={t('ct.callOffice')} kind="outline" icon="phone" onPress={() => Linking.openURL(telUrl(supportPhone))} />
+      <View style={{ alignItems: 'center' }}>
+        <LinkButton title={t('common.signOut')} onPress={signOut} />
+      </View>
       <Preferences />
-      <AdminButton title={t('common.signOut')} kind="danger" icon="signOut" onPress={signOut} style={{ marginTop: Spacing.two }} />
       <DeleteAccount />
     </>
+  );
+  const top = (title: string) => (
+    <View style={styles.top}>
+      <BrandLogo variant="mark" on="light" style={styles.mark} />
+      <Txt style={styles.title} accessibilityRole="header">
+        {title}
+      </Txt>
+    </View>
   );
 
   if (!application || application.status === 'rejected') {
     const rejected = application?.status === 'rejected';
     return (
-      <AdminScreen edges={['top', 'bottom']} header={<TopBar title={t(rejected ? 'rx.rejectedTitle' : 'rider.completeTitle')} showProfile={false} />}>
+      <AdminScreen edges={['top', 'bottom']}>
+        {top(t(rejected ? 'rx.rejectedTitle' : 'rider.completeTitle'))}
         {rejected ? (
           <Notice icon="attention" tone="danger" title={t('rx.rejectedNotice')} body={t('rx.rejectedNext')} />
         ) : (
@@ -54,9 +70,7 @@ export function RiderApplicationScreen() {
             {t('rider.completeSub')}
           </Txt>
         )}
-        <Panel>
-          <RiderApplicationForm createProfile={false} />
-        </Panel>
+        <RiderApplicationForm createProfile={false} />
         {footer}
       </AdminScreen>
     );
@@ -68,16 +82,14 @@ export function RiderApplicationScreen() {
   const readyForApproval = verified || phoneCheck === false;
   const sent = formatDate(application.created_at, locale, { day: 'numeric', month: 'short' });
   return (
-    <AdminScreen edges={['top', 'bottom']} header={<TopBar title={t('rx.applicationTitle')} showProfile={false} />}>
-      <Panel>
-        <Badge tone="accent" label={t('rx.underReview')} />
-        <Txt variant="muted" style={styles.intro}>
-          {t(phoneCheck === false ? 'rx.pendingIntroNoCheck' : 'rx.pendingIntro')}
-        </Txt>
-      </Panel>
+    <AdminScreen edges={['top', 'bottom']}>
+      {top(t('rx.gotApplication'))}
+      <Badge tone="accent" label={t('rx.underReview')} />
+      <Txt variant="muted" style={styles.intro}>
+        {t(phoneCheck === false ? 'rx.pendingIntroNoCheck' : 'rx.pendingIntro')}
+      </Txt>
 
-      <SectionTitle title={t('rx.steps')} />
-      <Panel>
+      <Panel style={styles.timeline}>
         <Step done title={t('rx.stepSent')} body={t('rx.stepSentBody', { date: sent })} />
         {showPhoneStep ? (
           <Step done={verified} current={!verified} title={t('rider.verifyTitle')} body={verified ? t('rider.verifyDone') : t('rx.stepPhoneBody', { phone: formatPhone(profile.phone) })}>
@@ -115,13 +127,24 @@ function Step({
   children?: React.ReactNode;
 }) {
   const theme = useTheme();
-  const color = done ? theme.success : current ? theme.accentText : theme.textSecondary;
+  // Done: ink circle with a tick. Current: orange ring. Still to come: grey ring.
   return (
-    <View style={[styles.step, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.hairline }]}>
-      <AdminIcon name={done ? 'check' : current ? 'attention' : 'clock'} size={20} color={color} />
-      <View style={{ flex: 1, gap: Spacing.two }}>
+    <View style={styles.step}>
+      <View style={styles.rail}>
+        <View
+          style={[
+            styles.dot,
+            done
+              ? { backgroundColor: theme.ink, borderColor: theme.ink }
+              : { borderColor: current ? theme.primary : theme.starEmpty, borderWidth: current ? 3 : 2 },
+          ]}>
+          {done ? <Txt style={[styles.tick, { color: theme.onInk }]}>✓</Txt> : null}
+        </View>
+        {!last ? <View style={[styles.line, { backgroundColor: done ? theme.ink : theme.sand2 }]} /> : null}
+      </View>
+      <View style={{ flex: 1, gap: Spacing.two, paddingBottom: last ? 0 : Spacing.four - 4 }}>
         <View style={{ gap: 2 }}>
-          <Txt style={styles.stepTitle}>{title}</Txt>
+          <Txt style={[styles.stepTitle, !done && !current && { color: theme.textSecondary }]}>{title}</Txt>
           <Txt variant="muted" style={styles.small}>
             {body}
           </Txt>
@@ -133,8 +156,16 @@ function Step({
 }
 
 const styles = StyleSheet.create({
-  intro: { fontSize: 14, lineHeight: 20 },
-  step: { flexDirection: 'row', alignItems: 'flex-start', gap: Spacing.three - 4, paddingVertical: Spacing.two + 2 },
-  stepTitle: { fontSize: 15, lineHeight: 20, fontWeight: '500' },
+  top: { gap: Spacing.three, paddingTop: Spacing.three },
+  mark: { height: 44 },
+  title: { fontSize: 30, lineHeight: 36, fontWeight: '700', letterSpacing: -0.5 },
+  intro: { fontSize: 15, lineHeight: 22 },
+  timeline: { padding: Spacing.four - 4 },
+  step: { flexDirection: 'row', alignItems: 'stretch', gap: Spacing.three - 2 },
+  rail: { alignItems: 'center', width: 26 },
+  dot: { width: 26, height: 26, borderRadius: 13, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  tick: { fontSize: 13, lineHeight: 15, fontWeight: '700' },
+  line: { width: 2, flex: 1, marginVertical: 4, borderRadius: 1 },
+  stepTitle: { fontSize: 16, lineHeight: 22, fontWeight: '700' },
   small: { fontSize: 13, lineHeight: 18 },
 });
