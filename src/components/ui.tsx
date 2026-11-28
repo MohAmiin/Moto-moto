@@ -7,7 +7,7 @@ import { useTheme } from '@/hooks/use-theme';
 // Text and a few small pieces shared by every screen. Layout, panels, buttons and fields are in
 // components/kit.tsx.
 
-/** Turns fontWeight into the matching Rubik font file (custom fonts can't be bolded on Android). */
+/** Turns fontWeight into the matching Plus Jakarta Sans file (custom fonts can't be bolded on Android). */
 export function withFont(style: StyleProp<TextStyle>): TextStyle {
   const { fontWeight, ...rest } = StyleSheet.flatten(style) ?? {};
   return { ...rest, fontFamily: rest.fontFamily ?? fontFor(fontWeight) };
@@ -35,10 +35,9 @@ export function LinkButton({ title, onPress }: { title: string; onPress: () => v
   );
 }
 
-/** Coloured circle or square with initials, for people without a photo. */
-export function Monogram({ name, size = 56, radius }: { name: string; size?: number; radius?: number }) {
-  let hash = 0;
-  for (const ch of name) hash = (hash * 31 + ch.charCodeAt(0)) % 360;
+/** A circle with initials, for people without a photo. `highlight`: the suggested rider (orange). */
+export function Monogram({ name, size = 56, radius, highlight = false }: { name: string; size?: number; radius?: number; highlight?: boolean }) {
+  const theme = useTheme();
   const initials = name
     .split(/\s+/)
     .map((w) => w[0])
@@ -46,8 +45,16 @@ export function Monogram({ name, size = 56, radius }: { name: string; size?: num
     .slice(0, 2)
     .toUpperCase();
   return (
-    <View style={{ width: size, height: size, borderRadius: radius ?? size * 0.28, backgroundColor: `hsl(${hash}, 55%, 42%)`, alignItems: 'center', justifyContent: 'center' }}>
-      <Text style={{ color: '#fff', fontFamily: Fonts.medium, fontSize: size * 0.34 }}>{initials}</Text>
+    <View
+      style={{
+        width: size,
+        height: size,
+        borderRadius: radius ?? size / 2,
+        backgroundColor: highlight ? theme.primary : theme.sand2,
+        alignItems: 'center',
+        justifyContent: 'center',
+      }}>
+      <Text style={{ color: highlight ? theme.onPrimary : theme.text, fontFamily: Fonts.heavy, fontSize: size * 0.36 }}>{initials}</Text>
     </View>
   );
 }
@@ -58,6 +65,6 @@ const text = StyleSheet.create({
 });
 
 const styles = StyleSheet.create({
-  link: { alignSelf: 'flex-start', minHeight: 36, justifyContent: 'center' },
-  linkText: { fontSize: 14, fontWeight: '500' },
+  link: { alignSelf: 'flex-start', minHeight: 44, justifyContent: 'center' },
+  linkText: { fontSize: 14, fontWeight: '700' },
 });

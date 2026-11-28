@@ -21,7 +21,8 @@ import { formatLocalPhoneInput } from '@/lib/format';
 import { BrandLogo } from '@/components/brand-logo';
 import { Icon, Icons } from '@/components/feed';
 import { Txt, withFont } from '@/components/ui';
-import { ChipHeight, MaxContentWidth, Radius, Spacing, type Palette } from '@/constants/theme';
+import { ChipHeight, MaxContentWidth, Radius, Shadow, Spacing, Type, type Palette } from '@/constants/theme';
+import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { useI18n } from '@/lib/i18n';
 
@@ -465,18 +466,62 @@ export function FilterChips<T extends string>({
             style={[
               styles.chip,
               selected
-                ? { backgroundColor: theme.primary, borderColor: theme.primary }
+                ? { backgroundColor: theme.ink, borderColor: theme.ink }
                 : { backgroundColor: theme.surface, borderColor: theme.hairline },
             ]}>
-            <Txt style={[styles.chipText, { color: selected ? theme.onPrimary : theme.text }]} numberOfLines={1}>
+            <Txt style={[styles.chipText, { color: selected ? theme.onInk : theme.text }, selected && { fontWeight: '700' }]} numberOfLines={1}>
               {o.label}
-              {o.count != null ? <Txt style={[styles.chipText, { color: selected ? theme.onPrimary : theme.textSecondary, opacity: selected ? 0.7 : 1 }]}>{`  ${o.count}`}</Txt> : null}
+              {o.count != null ? <Txt style={[styles.chipText, { color: selected ? theme.onInk : theme.textSecondary, opacity: selected ? 0.7 : 1 }]}>{`  ${o.count}`}</Txt> : null}
             </Txt>
           </Pressable>
         );
       })}
     </ScrollView>
   );
+}
+
+/** Tabs like Today / 7 days or the language: a sand track, the selected one a white pill. */
+export function Segmented<T extends string>({
+  options,
+  value,
+  onChange,
+  style,
+}: {
+  options: readonly { id: T; label: string; count?: number }[];
+  value: T;
+  onChange: (id: T) => void;
+  style?: StyleProp<ViewStyle>;
+}) {
+  const theme = useTheme();
+  const dark = useColorScheme() === 'dark';
+  return (
+    <View accessibilityRole="tablist" style={[styles.segTrack, { backgroundColor: theme.sand }, style]}>
+      {options.map((o) => {
+        const selected = o.id === value;
+        return (
+          <Pressable
+            key={o.id}
+            accessibilityRole="tab"
+            accessibilityState={{ selected }}
+            onPress={() => onChange(o.id)}
+            style={[styles.seg, selected && [{ backgroundColor: dark ? theme.surface : '#FFFFFF' }, Shadow.segment]]}>
+            <Txt
+              numberOfLines={1}
+              style={[styles.segText, { color: selected ? theme.text : theme.textSecondary }, selected && { fontWeight: '700' }]}>
+              {o.label}
+              {o.count != null ? <Txt style={[styles.segText, { color: theme.textSecondary }]}>{` ${o.count}`}</Txt> : null}
+            </Txt>
+          </Pressable>
+        );
+      })}
+    </View>
+  );
+}
+
+/** A small uppercase label above a value: "PICKUP", "DROP-OFF · OPTIONAL". */
+export function FieldLabel({ text, color }: { text: string; color?: string }) {
+  const theme = useTheme();
+  return <Txt style={[styles.upper, { color: color ?? theme.textSecondary }]}>{text}</Txt>;
 }
 
 export type BadgeTone = 'neutral' | 'primary' | 'accent' | 'success' | 'warning' | 'danger';
@@ -529,9 +574,7 @@ export function TextField({
   const theme = useTheme();
   return (
     <View style={{ gap: 4 }}>
-      <Txt variant="muted" style={styles.fieldLabel}>
-        {label}
-      </Txt>
+      <FieldLabel text={label} />
       <TextInput
         placeholderTextColor={theme.textSecondary}
         accessibilityLabel={label}
@@ -542,7 +585,7 @@ export function TextField({
         style={[
           withFont({ fontWeight: '400' }),
           styles.field,
-          { color: theme.text, backgroundColor: theme.surfaceMuted, borderColor: error ? theme.danger : theme.hairline },
+          { color: theme.text, backgroundColor: theme.surface, borderColor: error ? theme.danger : theme.border },
           input.multiline && { minHeight: 84, textAlignVertical: 'top' },
           style,
         ]}
@@ -591,11 +634,9 @@ export function PhoneTextField({
   }
   return (
     <View style={{ gap: 4 }}>
-      <Txt variant="muted" style={styles.fieldLabel}>
-        {label}
-      </Txt>
-      <View style={[styles.phoneRow, ltr, { backgroundColor: theme.surfaceMuted, borderColor: error ? theme.danger : theme.hairline }]}>
-        <Txt style={[styles.phonePrefix, { borderColor: theme.hairline }]}>+252</Txt>
+      <FieldLabel text={label} />
+      <View style={[styles.phoneRow, ltr, { backgroundColor: theme.surface, borderColor: error ? theme.danger : theme.border }]}>
+        <Txt style={[styles.phonePrefix, { borderColor: theme.border }]}>+252</Txt>
         <TextInput
           ref={inputRef}
           value={value}
@@ -632,15 +673,13 @@ export function InfoLine({ label, value, last = false }: { label: string; value:
   const theme = useTheme();
   return (
     <View style={[styles.info, !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.hairline }]}>
-      <Txt variant="muted" style={styles.infoLabel}>
-        {label}
-      </Txt>
+      <FieldLabel text={label} />
       <Txt style={styles.infoValue}>{value || '—'}</Txt>
     </View>
   );
 }
 
-/** A full-width button in admin style: filled blue, orange for attention, outlined, or quiet red. */
+/** A full-width button: orange for the one main action, ink, outlined (secondary), or quiet red. */
 export function AdminButton({
   title,
   onPress,
@@ -660,12 +699,14 @@ export function AdminButton({
   style?: StyleProp<ViewStyle>;
 }) {
   const theme = useTheme();
+  // On dark screens the secondary buttons are see-through with a thin border.
+  const flat = useColorScheme() === 'dark' ? 'transparent' : theme.surface;
   const p = {
     primary: { bg: theme.primary, fg: theme.onPrimary, border: theme.primary },
     accent: { bg: theme.primary, fg: theme.onPrimary, border: theme.primary },
     dark: { bg: theme.ink, fg: theme.onInk, border: theme.ink },
-    outline: { bg: theme.surface, fg: theme.text, border: theme.hairline },
-    danger: { bg: theme.surface, fg: theme.danger, border: theme.hairline },
+    outline: { bg: flat, fg: theme.text, border: theme.border },
+    danger: { bg: flat, fg: theme.danger, border: theme.border },
   }[kind];
   const inactive = disabled || loading;
   return (
@@ -705,59 +746,61 @@ const styles = StyleSheet.create({
     minHeight: 52,
   },
   logo: { height: 30 },
-  barTitle: { fontSize: 20, lineHeight: 26, fontWeight: '500' },
+  barTitle: { fontSize: 20, lineHeight: 26, fontWeight: '700', letterSpacing: -0.3 },
   barSub: { fontSize: 13, lineHeight: 17 },
   notice: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 4, borderRadius: Radius.input, paddingHorizontal: Spacing.three - 2, paddingVertical: Spacing.two + 2 },
-  noticeTitle: { fontSize: 14, lineHeight: 19, fontWeight: '500' },
+  noticeTitle: { fontSize: 14, lineHeight: 19, fontWeight: '600' },
   noticeBody: { fontSize: 13, lineHeight: 18 },
   noticeAction: { minHeight: 36, minWidth: 44, paddingHorizontal: Spacing.three - 2, borderRadius: 999, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
-  noticeActionText: { fontSize: 13, fontWeight: '500' },
-  round: { width: 38, height: 38, borderRadius: 19, borderWidth: StyleSheet.hairlineWidth, alignItems: 'center', justifyContent: 'center' },
-  panel: { borderRadius: Radius.card, borderWidth: StyleSheet.hairlineWidth, overflow: 'hidden' },
+  noticeActionText: { fontSize: 13, fontWeight: '700' },
+  round: { width: 44, height: 44, borderRadius: 22, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  panel: { borderRadius: Radius.card, borderWidth: 1, overflow: 'hidden' },
   panelPadded: { padding: Spacing.three, gap: Spacing.two },
   sectionTitle: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: Spacing.two, marginBottom: -Spacing.one },
-  sectionText: { fontSize: 17, lineHeight: 22, fontWeight: '500' },
-  sectionAction: { minHeight: 32, justifyContent: 'center' },
-  actionText: { fontSize: 14, fontWeight: '500' },
+  sectionText: { fontSize: 17, lineHeight: 22, fontWeight: '700', letterSpacing: -0.2 },
+  sectionAction: { minHeight: 44, justifyContent: 'center' },
+  actionText: { fontSize: 14, fontWeight: '700' },
   stat: {
     flexGrow: 1,
     flexBasis: '46%',
     minHeight: 104,
     borderRadius: Radius.tile,
-    borderWidth: StyleSheet.hairlineWidth,
+    borderWidth: 1,
     padding: Spacing.three - 2,
     gap: Spacing.one + 2,
   },
   statIcon: { width: 30, height: 30, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
-  statValue: { fontSize: 26, lineHeight: 32, fontWeight: '500', fontVariant: ['tabular-nums'] },
-  statFailed: { fontSize: 14, lineHeight: 32, fontWeight: '500' },
+  statValue: { fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: -0.5, fontVariant: ['tabular-nums'] },
+  statFailed: { fontSize: 14, lineHeight: 34, fontWeight: '600' },
   statSpinner: { alignSelf: 'flex-start', height: 32 },
   statLabel: { fontSize: 13, lineHeight: 17 },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 4, minHeight: 60, paddingVertical: Spacing.two + 2, paddingHorizontal: Spacing.three },
   rowText: { flex: 1, gap: 1 },
-  rowTitle: { fontSize: 15, lineHeight: 20, fontWeight: '500' },
+  rowTitle: { fontSize: 15, lineHeight: 20, fontWeight: '600' },
   rowSub: { fontSize: 13, lineHeight: 18 },
-  search: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderWidth: StyleSheet.hairlineWidth, borderRadius: Radius.input, paddingHorizontal: Spacing.three - 4, minHeight: 48 },
+  search: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, borderWidth: 1, borderRadius: Radius.input, paddingHorizontal: Spacing.three - 4, minHeight: 48 },
   searchInput: { flex: 1, fontSize: 15, paddingVertical: Spacing.two },
   chipBar: { flexGrow: 0, flexShrink: 0 },
   // alignItems center + fixed height: chips are never stretched; end padding so the last one isn't clipped.
   chips: { gap: Spacing.two, paddingVertical: 2, paddingRight: Spacing.three, alignItems: 'center' },
-  chip: { height: ChipHeight, borderRadius: Radius.pill, borderWidth: StyleSheet.hairlineWidth, paddingHorizontal: 14, justifyContent: 'center', alignSelf: 'center' },
-  chipText: { fontSize: 13, lineHeight: 18, fontWeight: '500' },
+  chip: { height: ChipHeight, borderRadius: Radius.pill, borderWidth: 1, paddingHorizontal: 16, justifyContent: 'center', alignSelf: 'center' },
+  chipText: { fontSize: 14, lineHeight: 18, fontWeight: '600' },
+  segTrack: { flexDirection: 'row', borderRadius: Radius.pill, padding: 4, gap: 4 },
+  seg: { flex: 1, minHeight: 40, borderRadius: Radius.pill, alignItems: 'center', justifyContent: 'center', paddingHorizontal: Spacing.two },
+  segText: { fontSize: 14, lineHeight: 18, fontWeight: '500' },
+  upper: { ...Type.label },
   badge: { borderRadius: 999, paddingHorizontal: 8, paddingVertical: 2, alignSelf: 'flex-start', maxWidth: 160 },
-  badgeText: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
+  badgeText: { fontSize: 12, lineHeight: 16, fontWeight: '600' },
   empty: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 4, paddingVertical: Spacing.two },
-  emptyTitle: { fontSize: 14, lineHeight: 19, fontWeight: '500' },
+  emptyTitle: { fontSize: 14, lineHeight: 19, fontWeight: '600' },
   emptyBody: { fontSize: 13, lineHeight: 18 },
   info: { paddingVertical: Spacing.two + 2, gap: 2 },
-  fieldLabel: { fontSize: 12, lineHeight: 16 },
-  field: { borderWidth: 1, borderRadius: Radius.input, minHeight: 50, paddingHorizontal: Spacing.three - 4, paddingVertical: Spacing.two + 2, fontSize: 15 },
+  field: { borderWidth: 1, borderRadius: Radius.input, minHeight: 52, paddingHorizontal: Spacing.three - 4, paddingVertical: Spacing.two + 2, fontSize: 15 },
   fieldHelp: { fontSize: 12, lineHeight: 16 },
-  phoneRow: { flexDirection: 'row', borderWidth: 1, borderRadius: Radius.input, overflow: 'hidden', minHeight: 50 },
-  phonePrefix: { paddingHorizontal: Spacing.three - 4, alignSelf: 'center', fontSize: 15, borderRightWidth: StyleSheet.hairlineWidth, writingDirection: 'ltr' },
+  phoneRow: { flexDirection: 'row', borderWidth: 1, borderRadius: Radius.input, overflow: 'hidden', minHeight: 52 },
+  phonePrefix: { paddingHorizontal: Spacing.three - 4, alignSelf: 'center', fontSize: 15, fontWeight: '600', borderRightWidth: 1, writingDirection: 'ltr' },
   phoneInput: { flex: 1, paddingHorizontal: Spacing.three - 4, fontSize: 15, fontVariant: ['tabular-nums'], textAlign: 'left', writingDirection: 'ltr' },
-  infoLabel: { fontSize: 12, lineHeight: 16 },
   infoValue: { fontSize: 15, lineHeight: 21 },
-  button: { minHeight: 52, borderRadius: Radius.medium, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three },
-  buttonText: { fontSize: 15, fontWeight: '500' },
+  button: { minHeight: 56, borderRadius: Radius.medium, borderWidth: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.two, paddingHorizontal: Spacing.three },
+  buttonText: { fontSize: 16, fontWeight: '700' },
 });

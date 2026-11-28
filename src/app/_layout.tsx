@@ -1,7 +1,7 @@
-import { Rubik_400Regular } from '@expo-google-fonts/rubik/400Regular';
-import { Rubik_500Medium } from '@expo-google-fonts/rubik/500Medium';
-import { Rubik_700Bold } from '@expo-google-fonts/rubik/700Bold';
-import { Rubik_800ExtraBold } from '@expo-google-fonts/rubik/800ExtraBold';
+import { PlusJakartaSans_400Regular } from '@expo-google-fonts/plus-jakarta-sans/400Regular';
+import { PlusJakartaSans_500Medium } from '@expo-google-fonts/plus-jakarta-sans/500Medium';
+import { PlusJakartaSans_600SemiBold } from '@expo-google-fonts/plus-jakarta-sans/600SemiBold';
+import { PlusJakartaSans_700Bold } from '@expo-google-fonts/plus-jakarta-sans/700Bold';
 import { useFonts } from 'expo-font';
 import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
@@ -15,7 +15,6 @@ import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { loadAppearance } from '@/lib/appearance';
 import { AuthProvider, useAuth } from '@/lib/auth';
 import { LanguageProvider, useI18n } from '@/lib/i18n';
 import { usePushNotifications } from '@/lib/push';
@@ -24,7 +23,6 @@ import { useWelcomeSeen } from '@/lib/welcome';
 import { AccountDisabled } from '@/components/account-disabled';
 
 SplashScreen.preventAutoHideAsync();
-loadAppearance();
 
 export default function RootLayout() {
   const scheme = useColorScheme();
@@ -44,7 +42,7 @@ export default function RootLayout() {
 function RootNavigator() {
   const { loading, session, profile, accountError } = useAuth();
   const { ready, isRTL, language } = useI18n();
-  const [fontsLoaded, fontError] = useFonts({ Rubik_400Regular, Rubik_500Medium, Rubik_700Bold, Rubik_800ExtraBold });
+  const [fontsLoaded, fontError] = useFonts({ PlusJakartaSans_400Regular, PlusJakartaSans_500Medium, PlusJakartaSans_600SemiBold, PlusJakartaSans_700Bold });
   // If the fonts fail to load the app still opens, in the system font.
   const welcomeSeen = useWelcomeSeen();
   const busy = loading || !ready || (!fontsLoaded && !fontError) || welcomeSeen === null;

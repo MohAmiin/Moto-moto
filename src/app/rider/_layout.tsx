@@ -1,3 +1,4 @@
+import { StatusBar } from 'expo-status-bar';
 import { Tabs } from 'expo-router/tabs';
 
 import { AdminIcon } from '@/components/kit';
@@ -5,6 +6,7 @@ import { RiderApplicationScreen } from '@/components/rider-application-screen';
 import { IncomingRequest } from '@/components/rider/incoming-request';
 import { JobPrompt } from '@/components/rider/job-prompt';
 import { Fonts } from '@/constants/theme';
+import { SchemeProvider } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
 import { useI18n } from '@/lib/i18n';
@@ -17,23 +19,37 @@ import { RiderRequestsProvider } from '@/lib/rider-requests-context';
  * get Home, Map and Account, sharing one availability controller and one job tracker (GPS prompts).
  */
 export default function RiderLayout() {
-  const theme = useTheme();
-  const { t } = useI18n();
   const { profile, application } = useAuth();
   if (!profile) return null;
-  if (application?.status !== 'approved') return <RiderApplicationScreen />;
-
+  // The application (form, pending, rejected) is light like onboarding; the rider's working screens are dark.
+  if (application?.status !== 'approved')
+    return (
+      <SchemeProvider scheme="light">
+        <RiderApplicationScreen />
+      </SchemeProvider>
+    );
   return (
-    <RiderRequestsProvider riderId={profile.id}>
-      <RiderAvailabilityProvider riderId={profile.id}>
+    <SchemeProvider scheme="dark">
+      <StatusBar style="light" />
+      <RiderTabs riderId={profile.id} />
+    </SchemeProvider>
+  );
+}
+
+function RiderTabs({ riderId }: { riderId: string }) {
+  const theme = useTheme();
+  const { t } = useI18n();
+  return (
+    <RiderRequestsProvider riderId={riderId}>
+      <RiderAvailabilityProvider riderId={riderId}>
       <JobTrackerProvider>
       <Tabs
         screenOptions={{
           headerShown: false,
-          tabBarActiveTintColor: theme.primaryText,
+          tabBarActiveTintColor: theme.primary,
           tabBarInactiveTintColor: theme.textSecondary,
-          tabBarStyle: { backgroundColor: theme.surface, borderTopColor: theme.hairline },
-          tabBarLabelStyle: { fontSize: 11, fontFamily: Fonts.medium },
+          tabBarStyle: { backgroundColor: theme.canvas, borderTopColor: theme.hairline, borderTopWidth: 1 },
+          tabBarLabelStyle: { fontSize: 11, fontFamily: Fonts.bold },
         }}>
         {/* Tab colours come from our theme (plain strings), so the casts below are safe. */}
         <Tabs.Screen

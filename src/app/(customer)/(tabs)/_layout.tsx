@@ -12,10 +12,10 @@ export default function CustomerTabs() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: theme.primaryText,
+        tabBarActiveTintColor: theme.text,
         tabBarInactiveTintColor: theme.textSecondary,
-        tabBarStyle: { backgroundColor: theme.surface, borderTopColor: theme.hairline },
-        tabBarLabelStyle: { fontSize: 11, fontFamily: Fonts.medium },
+        tabBarStyle: { backgroundColor: theme.surface, borderTopColor: theme.hairline, borderTopWidth: 1 },
+        tabBarLabelStyle: { fontSize: 11, fontFamily: Fonts.bold },
       }}>
       {/* Tab colours come from our theme (plain strings), so the casts below are safe. */}
       <Tabs.Screen
