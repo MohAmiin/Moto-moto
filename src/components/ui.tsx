@@ -26,11 +26,11 @@ export function Txt({ variant = 'body', color, style, ...rest }: TextProps & { v
 }
 
 /** A text link with a comfortable touch area. */
-export function LinkButton({ title, onPress }: { title: string; onPress: () => void }) {
+export function LinkButton({ title, onPress, color }: { title: string; onPress: () => void; color?: ThemeColor }) {
   const theme = useTheme();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} hitSlop={8} style={styles.link}>
-      <Text style={withFont([styles.linkText, { color: theme.primaryText }])}>{title}</Text>
+      <Text style={withFont([styles.linkText, { color: theme[color ?? 'text'] }])}>{title}</Text>
     </Pressable>
   );
 }

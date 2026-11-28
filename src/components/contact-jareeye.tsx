@@ -3,7 +3,6 @@ import { Linking, StyleSheet, View } from 'react-native';
 
 import { MenuRow } from '@/components/design';
 import { AdminButton, Panel, SectionTitle } from '@/components/kit';
-import { Txt } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { telUrl } from '@/lib/call-log';
 import { formatPhone } from '@/lib/format';
@@ -47,22 +46,17 @@ export function ContactJareeye({ onMessages, unread = 0, phone: given }: { onMes
   return (
     <>
       <SectionTitle title={t('ct.title')} />
-      {onMessages ? (
-        <Panel padded={false}>
+      <Panel padded={false}>
+        {onMessages ? (
           <MenuRow
             icon="message"
             title={t('ct.messageOffice')}
             badge={unread > 0 ? { label: t('ct.newCount', { n: unread }), tone: 'warning' } : null}
             onPress={onMessages}
-            last
           />
-        </Panel>
-      ) : null}
-      <Panel>
-        <Txt variant="muted" style={styles.small}>
-          {t('ct.supportLine', { phone: formatPhone(phone) })}
-        </Txt>
-        <SupportButtons phone={phone} message={t('ct.waMessage')} />
+        ) : null}
+        <MenuRow icon="phone" title={t('ct.callOffice')} value={formatPhone(phone)} onPress={() => Linking.openURL(telUrl(phone))} />
+        <MenuRow icon="whatsapp" title={t('ct.whatsapp')} onPress={() => Linking.openURL(whatsappUrl(phone, t('ct.waMessage')))} last />
       </Panel>
     </>
   );
@@ -70,5 +64,4 @@ export function ContactJareeye({ onMessages, unread = 0, phone: given }: { onMes
 
 const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: Spacing.two },
-  small: { fontSize: 13, lineHeight: 18 },
 });

@@ -206,6 +206,7 @@ const so = {
   'rate.sub': 'Qiimayntaadu waxay dadka kale ka caawisaa inay doortaan darawal wanaagsan.',
   'rate.stars': '{n} xiddig',
   'rate.skip': 'Ka gudub',
+  "rate.send": "Dir qiimeynta",
   'rate.thanks': 'Mahadsanid qiimayntaada!',
   'admin.stats': 'Riixitaanka "Wac": {calls} · Qiimeyn: {rating}',
   'admin.noRating': 'weli lama qiimeyn',
@@ -1299,6 +1300,7 @@ const en: Dictionary = {
   'rate.sub': 'Your rating helps others choose good drivers.',
   'rate.stars': '{n} stars',
   'rate.skip': 'Skip',
+  "rate.send": "Send rating",
   'rate.thanks': 'Thanks for your rating!',
   'admin.stats': 'Call taps: {calls} · Rating: {rating}',
   'admin.noRating': 'no ratings yet',
@@ -2681,6 +2683,7 @@ const ar: Partial<Dictionary> = {
   "hm.statReach": "للوصول إليك",
   "hm.statRating": "التقييم",
   "map.yourLocation": "موقعك",
+  "rate.send": "أرسل التقييم",
 };
 
 const DICTIONARIES: Record<Language, Partial<Dictionary>> = { so, en, ar };

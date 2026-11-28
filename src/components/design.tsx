@@ -334,10 +334,11 @@ const styles = StyleSheet.create({
   pill: { flexDirection: 'row', alignItems: 'center', gap: 6, borderWidth: 1.5, borderRadius: Radius.pill, paddingHorizontal: 12, minHeight: 32 },
   pillDot: { width: 9, height: 9, borderRadius: 4.5 },
   pillText: { fontSize: 13, lineHeight: 18, fontWeight: '500' },
-  menu: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 4, paddingHorizontal: Spacing.three, minHeight: 56 },
-  menuText: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '500' },
+  menu: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 4, paddingHorizontal: Spacing.three, minHeight: 60 },
+  menuText: { flex: 1, fontSize: 15, lineHeight: 20, fontWeight: '600' },
+  menuValue: { fontSize: 14, lineHeight: 19, maxWidth: 160 },
   badge: { borderRadius: Radius.pill, paddingHorizontal: 10, paddingVertical: 2 },
-  badgeText: { fontSize: 12, lineHeight: 16, fontWeight: '500' },
+  badgeText: { fontSize: 12, lineHeight: 16, fontWeight: '700' },
   // Outlined so the near-black track still shows on the dark-mode background.
   slide: { backgroundColor: INK, borderRadius: Radius.large, minHeight: 64, justifyContent: 'center', padding: 6, borderWidth: 1, borderColor: '#3A3530' },
   slideText: { color: '#FFFFFF', fontSize: 15, lineHeight: 20, fontWeight: '500', textAlign: 'center', paddingLeft: KNOB_SPACE },
@@ -438,12 +439,15 @@ export function MenuRow({
   icon,
   title,
   badge,
+  value,
   onPress,
   last = false,
 }: {
   icon: AdminIconName;
   title: string;
   badge?: { label: string; tone: 'success' | 'warning' | 'muted' } | null;
+  /** Shown before the chevron, e.g. the district. */
+  value?: string | null;
   onPress: () => void;
   last?: boolean;
 }) {
@@ -457,8 +461,8 @@ export function MenuRow({
       onPress={onPress}
       style={({ pressed }) => [
         styles.menu,
-        !last && { borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: theme.hairline },
-        pressed && { backgroundColor: theme.surfaceMuted },
+        !last && { borderBottomWidth: 1, borderBottomColor: theme.hairline },
+        pressed && { backgroundColor: theme.canvas },
       ]}>
       <AdminIcon name={icon} size={20} color={theme.text} />
       <Txt style={styles.menuText} numberOfLines={1}>
@@ -468,6 +472,11 @@ export function MenuRow({
         <View style={[styles.badge, { backgroundColor: tone[0] }]}>
           <Txt style={[styles.badgeText, { color: tone[1] }]}>{badge.label}</Txt>
         </View>
+      ) : null}
+      {value ? (
+        <Txt variant="muted" style={styles.menuValue} numberOfLines={1}>
+          {value}
+        </Txt>
       ) : null}
       <AdminIcon name="forward" size={16} color={theme.textSecondary} />
     </Pressable>

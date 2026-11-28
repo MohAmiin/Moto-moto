@@ -2,13 +2,14 @@ import { router } from 'expo-router';
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { AdminButton, AdminScreen, FilterChips, Panel, SectionTitle, TopBar } from '@/components/kit';
+import { MenuRow } from '@/components/design';
+import { AdminScreen, FilterChips, Panel, SectionTitle } from '@/components/kit';
 import { ContactJareeye } from '@/components/contact-jareeye';
 import { DeleteAccount } from '@/components/delete-account';
 import { NewsSwitch } from '@/components/news-switch';
 import { Preferences } from '@/components/preferences';
 import { StartupTimes } from '@/components/startup-times';
-import { Monogram, Txt } from '@/components/ui';
+import { LinkButton, Monogram, Txt } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
 import { AREA_OPTIONS, formatPhone, toDistrict } from '@/lib/format';
@@ -32,26 +33,27 @@ export default function Account() {
   }
 
   return (
-    <AdminScreen header={<TopBar title={t('acct.title')} showProfile={false} />}>
-      <Panel>
-        <View style={styles.head}>
-          <Monogram name={profile.full_name} size={52} radius={26} />
-          <View style={{ flex: 1, gap: 2 }}>
-            <Txt style={styles.name}>{profile.full_name}</Txt>
-            <Txt variant="muted" style={styles.small}>
-              {formatPhone(profile.phone)}
-            </Txt>
-          </View>
+    <AdminScreen>
+      <Txt style={styles.title} accessibilityRole="header">
+        {t('acct.title')}
+      </Txt>
+      <View style={styles.head}>
+        <Monogram name={profile.full_name} size={60} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt style={styles.name}>{profile.full_name}</Txt>
+          <Txt variant="muted" style={styles.small}>
+            {formatPhone(profile.phone)}
+          </Txt>
         </View>
-      </Panel>
+      </View>
 
-      <AdminButton title={t('st.title')} kind="outline" icon="stats" onPress={() => router.push('/stats')} />
+      <Panel padded={false}>
+        <MenuRow icon="history" title={t('st.title')} onPress={() => router.push('/stats')} last />
+      </Panel>
 
       <SectionTitle title={t('acct.deliveryDistrict')} />
       <Panel>
-        <View style={styles.wrap}>
-          <FilterChips options={AREA_OPTIONS} value={toDistrict(profile.district)} onChange={changeDistrict} />
-        </View>
+        <FilterChips options={AREA_OPTIONS} value={toDistrict(profile.district)} onChange={changeDistrict} />
         <Txt variant="muted" style={styles.small} accessibilityLiveRegion="polite">
           {message ?? t('cx.districtHint')}
         </Txt>
@@ -62,15 +64,18 @@ export default function Account() {
       <Preferences />
       <StartupTimes />
 
-      <AdminButton title={t('common.signOut')} kind="danger" icon="signOut" onPress={signOut} style={{ marginTop: Spacing.two }} />
-      <DeleteAccount />
+      <View style={styles.bottom}>
+        <LinkButton title={t('common.signOut')} onPress={signOut} />
+        <DeleteAccount />
+      </View>
     </AdminScreen>
   );
 }
 
 const styles = StyleSheet.create({
-  head: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 4 },
-  name: { fontSize: 17, lineHeight: 23, fontWeight: '500' },
+  title: { fontSize: 30, lineHeight: 36, fontWeight: '700', letterSpacing: -0.5, marginTop: Spacing.three },
+  head: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three - 2 },
+  name: { fontSize: 19, lineHeight: 24, fontWeight: '700' },
   small: { fontSize: 13, lineHeight: 18 },
-  wrap: { marginHorizontal: -Spacing.three, paddingHorizontal: Spacing.three },
+  bottom: { alignItems: 'center', gap: Spacing.one, marginTop: Spacing.two },
 });

@@ -44,11 +44,16 @@ export function DeleteAccount() {
     }
   }
 
-  if (!confirming) return <LinkButton title={t('acct.delete')} onPress={() => setConfirming(true)} />;
+  if (!confirming)
+    return (
+      <View style={{ alignItems: 'center' }}>
+        <LinkButton title={t('acct.delete')} color="danger" onPress={() => setConfirming(true)} />
+      </View>
+    );
 
   return (
     <Panel>
-      <Txt style={{ fontSize: 16, lineHeight: 22, fontWeight: '500' }}>{t('acct.deleteTitle')}</Txt>
+      <Txt style={{ fontSize: 16, lineHeight: 22, fontWeight: '700' }}>{t('acct.deleteTitle')}</Txt>
       <Txt variant="muted" style={{ fontSize: 14, lineHeight: 20 }}>
         {t('acct.deleteBody')}
       </Txt>
