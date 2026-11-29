@@ -1,7 +1,9 @@
 -- Retention (docs/privacy-policy.html "How long we keep it", docs/delete-account.html):
---   * requests no longer linked to anyone (customer and rider accounts both deleted), with their step
---     history (request_events), the rider's GPS points, offers and contacts: 2 years after their last
---     activity;
+--   * the step history (request_events) and the rider's GPS points (job_points) of every request:
+--     2 years after the request's last activity. A request whose customer or rider still has an account
+--     stays in their history; only its step records and points go;
+--   * requests no longer linked to anyone (customer and rider accounts both deleted), with their offers
+--     and contacts: 2 years after their last activity;
 --   * staff and admin logs (admin_events, phone_changes): 2 years;
 --   * riders' membership payment records: 5 years after they were confirmed.
 -- Nothing under review is ever deleted: an open dispute or rider review, or evidence being kept.
@@ -51,11 +53,24 @@ create or replace function public.purge_old_records(p_now timestamptz default no
 returns jsonb language plpgsql security definer set search_path = public as $$
 declare
   v_ids uuid[];
-  v_requests int := 0; v_events int := 0; v_points int := 0;
+  v_requests int := 0; v_events int := 0; v_points int := 0; n int;
   v_admin int := 0; v_phone int := 0; v_payments int := 0;
 begin
   perform set_config('jareeye.retention_purge', 'on', true);
 
+  -- Step history and GPS points of every request quiet for 2 years (linked or not), unless under review.
+  select coalesce(array_agg(r.id), '{}') into v_ids
+  from moto_requests r
+  where not under_review(r)
+    and request_last_activity(r) < p_now - interval '2 years';
+  if cardinality(v_ids) > 0 then
+    delete from job_points where request_id = any (v_ids);
+    get diagnostics v_points = row_count;
+    delete from request_events where request_id = any (v_ids);
+    get diagnostics v_events = row_count;
+  end if;
+
+  -- The requests themselves only when nobody is linked to them any more.
   select coalesce(array_agg(r.id), '{}') into v_ids
   from moto_requests r
   where r.customer_id is null and r.rider_id is null
@@ -63,10 +78,13 @@ begin
     and request_last_activity(r) < p_now - interval '2 years';
 
   if cardinality(v_ids) > 0 then
+    -- Their steps and points went above; recount in case any arrived since (there shouldn't be any).
     delete from job_points where request_id = any (v_ids);
-    get diagnostics v_points = row_count;
+    get diagnostics n = row_count;
+    v_points := v_points + n;
     delete from request_events where request_id = any (v_ids);
-    get diagnostics v_events = row_count;
+    get diagnostics n = row_count;
+    v_events := v_events + n;
     -- Offers, contacts and the old receiver rows go with the request (on delete cascade); call taps and
     -- ratings that pointed at it are kept, unlinked (on delete set null).
     delete from moto_requests where id = any (v_ids);
